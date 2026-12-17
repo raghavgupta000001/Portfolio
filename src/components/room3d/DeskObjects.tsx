@@ -11,6 +11,7 @@ import {
   createPhoneTexture,
   createPosterTexture,
   createPrimaryMonitorTexture,
+  createRobotBinaryFaceTexture,
 } from './canvasTextures';
 import { ROOM_HOTSPOTS, type RoomHotspot } from './hotspots';
 
@@ -92,6 +93,7 @@ export function DeskObjects({ dockedSection, onSelectHotspot }: DeskObjectsProps
     return {
       monitorBack: createMonitorBackTexture(),
       monitorFront: createPrimaryMonitorTexture(),
+      robotFace: createRobotBinaryFaceTexture(),
       window: createDuskWindowTexture(),
       pegboard: createPegboardTexture(),
       posterMountain: createPosterTexture('mountain'),
@@ -111,6 +113,7 @@ export function DeskObjects({ dockedSection, onSelectHotspot }: DeskObjectsProps
     return () => {
       textures.monitorBack.dispose();
       textures.monitorFront.dispose();
+      textures.robotFace.dispose();
       textures.window.dispose();
       textures.pegboard.dispose();
       textures.posterMountain.dispose();
@@ -284,15 +287,16 @@ export function DeskObjects({ dockedSection, onSelectHotspot }: DeskObjectsProps
         </mesh>
       </group>
 
-      {/* 01 PROJECTS: Monitor Facing Robot (Back shows PROJECTS) */}
+      {/* 01 PROJECTS: Monitor Placed Cleanly on Left-Front Facing Robot */}
       <group
-        position={[-0.72, 0.44, 0.14]}
+        position={[-0.96, 0.44, 0.16]}
+        rotation={[0, -0.32, 0]}
         onClick={(e) => {
           e.stopPropagation();
           onSelectHotspot('projects');
         }}
       >
-        {/* Stand connecting cleanly under bottom bezel (never blocks PROJECTS text) */}
+        {/* Stand connecting cleanly under bottom bezel */}
         <mesh position={[0, -0.34, 0]} castShadow>
           <boxGeometry args={[0.08, 0.12, 0.06]} />
           <meshStandardMaterial color="#151722" metalness={0.5} />
@@ -303,22 +307,22 @@ export function DeskObjects({ dockedSection, onSelectHotspot }: DeskObjectsProps
         </mesh>
         {/* Monitor Body */}
         <mesh castShadow>
-          <boxGeometry args={[1.06, 0.64, 0.042]} />
+          <boxGeometry args={[1.02, 0.62, 0.042]} />
           <meshStandardMaterial color="#131520" roughness={0.5} metalness={0.25} />
         </mesh>
         {/* Back Face Facing Viewer ("PROJECTS") */}
         <mesh position={[0, 0, 0.023]}>
-          <planeGeometry args={[1.0, 0.58]} />
+          <planeGeometry args={[0.96, 0.56]} />
           <meshStandardMaterial
             map={textures.monitorBack}
             emissive="#ffffff"
             emissiveMap={textures.monitorBack}
-            emissiveIntensity={0.7}
+            emissiveIntensity={0.75}
           />
         </mesh>
         {/* Front Face Facing Robot (Hyprland OS Screen) */}
         <mesh position={[0, 0, -0.023]} rotation={[0, Math.PI, 0]}>
-          <planeGeometry args={[1.0, 0.58]} />
+          <planeGeometry args={[0.96, 0.56]} />
           <meshStandardMaterial
             map={textures.monitorFront}
             emissive="#ffffff"
@@ -328,8 +332,8 @@ export function DeskObjects({ dockedSection, onSelectHotspot }: DeskObjectsProps
         </mesh>
       </group>
 
-      {/* Mechanical Keyboard & Mouse (in front of Robot) */}
-      <group position={[-0.65, 0.055, -0.08]}>
+      {/* Mechanical Keyboard & Mouse (straight in front of Robot) */}
+      <group position={[-0.42, 0.055, 0.04]} rotation={[0, 0.16, 0]}>
         <mesh castShadow>
           <boxGeometry args={[0.42, 0.02, 0.16]} />
           <meshStandardMaterial color="#272a3c" roughness={0.55} />
@@ -340,9 +344,10 @@ export function DeskObjects({ dockedSection, onSelectHotspot }: DeskObjectsProps
         </mesh>
       </group>
 
-      {/* 03 ABOUT: Cute Stylized CRT Robot Sitting Behind Desk */}
+      {/* 03 ABOUT: Robot Clearly Visible Beside Monitor with B&W 0/1 Binary Portrait Face */}
       <group
-        position={[-0.62, 0.36, -0.34]}
+        position={[-0.34, 0.36, -0.26]}
+        rotation={[0, 0.16, 0]}
         onClick={(e) => {
           e.stopPropagation();
           onSelectHotspot('about');
@@ -362,28 +367,22 @@ export function DeskObjects({ dockedSection, onSelectHotspot }: DeskObjectsProps
         ))}
         {/* Robot CRT Head */}
         <mesh position={[0, 0.24, 0]} castShadow>
-          <boxGeometry args={[0.44, 0.36, 0.28]} />
+          <boxGeometry args={[0.48, 0.38, 0.28]} />
           <meshStandardMaterial color="#222536" roughness={0.5} />
         </mesh>
-        {/* Pink CRT Face Screen */}
+        {/* B&W Binary 0/1 Portrait Screen */}
         <mesh position={[0, 0.24, 0.143]}>
-          <planeGeometry args={[0.36, 0.27]} />
+          <planeGeometry args={[0.4, 0.29]} />
           <meshStandardMaterial
-            color="#ff9ebb"
-            emissive="#ff9ebb"
-            emissiveIntensity={1.05}
+            map={textures.robotFace}
+            emissive="#ffffff"
+            emissiveMap={textures.robotFace}
+            emissiveIntensity={0.95}
           />
         </mesh>
-        {/* Robot Eyes */}
-        {[-0.075, 0.075].map((ex, idx) => (
-          <mesh key={idx} position={[ex, 0.26, 0.146]}>
-            <boxGeometry args={[0.036, 0.068, 0.004]} />
-            <meshBasicMaterial color="#1b1f33" />
-          </mesh>
-        ))}
         {/* Dual Antennas */}
-        {[-0.11, 0.11].map((ax, idx) => (
-          <mesh key={idx} position={[ax, 0.48, 0]} rotation={[0, 0, idx === 0 ? 0.15 : -0.15]}>
+        {[-0.12, 0.12].map((ax, idx) => (
+          <mesh key={idx} position={[ax, 0.49, 0]} rotation={[0, 0, idx === 0 ? 0.15 : -0.15]}>
             <cylinderGeometry args={[0.008, 0.008, 0.14, 8]} />
             <meshStandardMaterial color="#2a2d3d" metalness={0.6} />
           </mesh>

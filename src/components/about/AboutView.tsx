@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { AI_PRESETS, type PortfolioProfile } from '../../data/profile';
+import { loadAvatarImage, renderBinaryPortraitToCanvas } from '../../utils/binaryPortrait';
 
 interface AboutViewProps {
   profile: PortfolioProfile;
@@ -32,6 +33,27 @@ export function AboutView({ profile, onInteract }: AboutViewProps) {
   const [draft, setDraft] = useState('');
   const [thinking, setThinking] = useState(false);
   const scrollRef = useRef<HTMLDivElement | null>(null);
+  const binaryCanvasRef = useRef<HTMLCanvasElement | null>(null);
+
+  useEffect(() => {
+    const canvas = binaryCanvasRef.current;
+    if (!canvas) return;
+    let active = true;
+    void loadAvatarImage()
+      .then((img) => {
+        if (!active) return;
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          renderBinaryPortraitToCanvas(ctx, img, canvas.width, canvas.height, 40, 30);
+        }
+      })
+      .catch(() => {
+        // Ignore if avatar image unavailable
+      });
+    return () => {
+      active = false;
+    };
+  }, [tab]);
 
   useEffect(() => {
     const el = scrollRef.current;
@@ -100,10 +122,15 @@ export function AboutView({ profile, onInteract }: AboutViewProps) {
               'repeating-linear-gradient(0deg, rgba(255,255,255,0.08) 0px, rgba(255,255,255,0.08) 1px, transparent 1px, transparent 3px)',
           }}
         >
-          {/* Robot Pixel Eyes */}
-          <div className="flex justify-center gap-9 pt-1" aria-hidden="true">
-            <span className="h-6 w-3.5 rounded-[2px] bg-dusk-screenInk" />
-            <span className="h-6 w-3.5 rounded-[2px] bg-dusk-screenInk" />
+          {/* Robot Binary Face Portrait + Eyes */}
+          <div className="flex items-center justify-center gap-4 pt-1">
+            <canvas
+              ref={binaryCanvasRef}
+              width={112}
+              height={76}
+              aria-label="Raghav binary robot portrait"
+              className="h-[52px] w-[76px] rounded-[8px] border-2 border-dusk-screenInk bg-[#080a10] shadow-sm"
+            />
           </div>
 
           {/* CHAT / ABOUT Pill Switcher */}

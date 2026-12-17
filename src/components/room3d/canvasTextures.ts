@@ -1,4 +1,8 @@
 import * as THREE from 'three';
+import {
+  loadAvatarImage,
+  renderBinaryPortraitToCanvas,
+} from '../../utils/binaryPortrait';
 
 function makeTexture(
   width: number,
@@ -273,6 +277,40 @@ export function createPegboardTexture(): THREE.CanvasTexture {
       }
     }
   });
+}
+
+export function createRobotBinaryFaceTexture(): THREE.CanvasTexture {
+  const texture = makeTexture(520, 380, (ctx, w, h) => {
+    ctx.fillStyle = '#080a10';
+    ctx.fillRect(0, 0, w, h);
+    ctx.font = '700 12px monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    // Fallback binary eyes while avatar.jpg loads
+    ctx.fillStyle = '#e5e7eb';
+    for (let y = 6; y < 22; y += 1) {
+      for (let x = 14; x < 38; x += 1) {
+        if ((x >= 16 && x <= 20) || (x >= 31 && x <= 35)) {
+          ctx.fillText((x + y) % 2 === 0 ? '1' : '0', x * 10, y * 10);
+        }
+      }
+    }
+  });
+
+  void loadAvatarImage()
+    .then((img) => {
+      const canvas = texture.image as HTMLCanvasElement;
+      const ctx = canvas.getContext('2d');
+      if (ctx) {
+        renderBinaryPortraitToCanvas(ctx, img, canvas.width, canvas.height, 52, 38);
+        texture.needsUpdate = true;
+      }
+    })
+    .catch(() => {
+      // Keep fallback binary matrix if image unavailable
+    });
+
+  return texture;
 }
 
 export function createPhoneTexture(): THREE.CanvasTexture {
