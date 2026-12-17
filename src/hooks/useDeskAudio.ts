@@ -1,5 +1,6 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { soundEngine } from '../audio/soundEngine';
+import { readSessionFlag, SESSION_KEYS, writeSessionFlag } from '../utils/session';
 
 export interface DeskAudioControls {
   soundEnabled: boolean;
@@ -10,28 +11,53 @@ export interface DeskAudioControls {
 }
 
 export function useDeskAudio(): DeskAudioControls {
-  const [soundEnabled, setSoundEnabled] = useState(false);
+  const [soundEnabled, setSoundEnabled] = useState<boolean>(() =>
+    readSessionFlag(SESSION_KEYS.sound)
+  );
+
+  // When a returning session had sound enabled, unlock Web Audio on first user gesture
+  useEffect(() => {
+    if (!soundEnabled) return;
+
+    const unlock = () => {
+      soundEngine.enable();
+      window.removeEventListener('pointerdown', unlock);
+      window.removeEventListener('keydown', unlock);
+    };
+
+    window.addEventListener('pointerdown', unlock, { passive: true });
+    window.addEventListener('keydown', unlock);
+
+    return () => {
+      window.removeEventListener('pointerdown', unlock);
+      window.removeEventListener('keydown', unlock);
+    };
+  }, [soundEnabled]);
 
   const enableWithSound = useCallback(() => {
     soundEngine.enable();
     soundEngine.playClick('enter');
     setSoundEnabled(true);
+    writeSessionFlag(SESSION_KEYS.sound, true);
   }, []);
 
   const enterMuted = useCallback(() => {
     soundEngine.mute();
     setSoundEnabled(false);
+    writeSessionFlag(SESSION_KEYS.sound, false);
   }, []);
 
   const toggleSound = useCallback(() => {
     setSoundEnabled((prev) => {
-      if (prev) {
+      const next = !prev;
+      if (next) {
+        soundEngine.enable();
+        soundEngine.playClick('soft');
+      } else {
         soundEngine.mute();
-        return false;
       }
-      soundEngine.enable();
-      soundEngine.playClick('soft');
-      return true;
+      writeSessionFlag(SESSION_KEYS.sound, next);
+      return next;
     });
   }, []);
 
@@ -47,4 +73,3 @@ export function useDeskAudio(): DeskAudioControls {
     playClick,
   };
 }
-

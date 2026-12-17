@@ -1,16 +1,29 @@
 import { useCallback, useEffect, useState } from 'react';
-import { AnimatePresence } from 'framer-motion';
+import { AnimatePresence, MotionConfig } from 'framer-motion';
 import { BootLoader } from './components/BootLoader';
 import { HudShell } from './components/HudShell';
 import { StagePlaceholder } from './components/StagePlaceholder';
 import { useDeskAudio } from './hooks/useDeskAudio';
 import { NAV_SECTIONS, type SectionId, type ViewMode } from './types/portfolio';
+import { readSessionFlag, SESSION_KEYS, writeSessionFlag } from './utils/session';
 
 export default function App() {
-  const [booted, setBooted] = useState(false);
+  const [booted, setBooted] = useState<boolean>(() =>
+    readSessionFlag(SESSION_KEYS.booted)
+  );
   const [activeSection, setActiveSection] = useState<SectionId>('projects');
   const [viewMode, setViewMode] = useState<ViewMode>('3d');
   const { soundEnabled, enableWithSound, enterMuted, toggleSound, playClick } = useDeskAudio();
+
+  const completeBoot = useCallback((withSound: boolean) => {
+    if (withSound) {
+      enableWithSound();
+    } else {
+      enterMuted();
+    }
+    writeSessionFlag(SESSION_KEYS.booted, true);
+    setBooted(true);
+  }, [enableWithSound, enterMuted]);
 
   const handleSelectSection = useCallback(
     (section: SectionId) => {
@@ -48,18 +61,12 @@ export default function App() {
   }, [booted, handleSelectSection, handleToggleViewMode, toggleSound]);
 
   return (
-    <>
+    <MotionConfig reducedMotion="user">
       <AnimatePresence>
         {!booted && (
           <BootLoader
-            onEnterWithSound={() => {
-              enableWithSound();
-              setBooted(true);
-            }}
-            onEnterWithout={() => {
-              enterMuted();
-              setBooted(true);
-            }}
+            onEnterWithSound={() => completeBoot(true)}
+            onEnterWithout={() => completeBoot(false)}
           />
         )}
       </AnimatePresence>
@@ -74,6 +81,6 @@ export default function App() {
       >
         <StagePlaceholder activeSection={activeSection} viewMode={viewMode} />
       </HudShell>
-    </>
+    </MotionConfig>
   );
 }

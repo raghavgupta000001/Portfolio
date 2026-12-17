@@ -14,6 +14,13 @@ interface HudShellProps {
   children: ReactNode;
 }
 
+const EQ_BARS = [
+  { min: 4, max: 10, duration: 0.75 },
+  { min: 6, max: 12, duration: 0.58 },
+  { min: 5, max: 11, duration: 0.82 },
+  { min: 3, max: 8, duration: 0.64 },
+];
+
 export function HudShell({
   activeSection,
   onSelectSection,
@@ -28,14 +35,19 @@ export function HudShell({
   return (
     <div className="relative flex min-h-screen flex-col justify-between overflow-x-hidden">
       {/* Persistent Top HUD */}
-      <header className="pointer-events-none fixed inset-x-0 top-0 z-30 flex flex-wrap items-center justify-between gap-2.5 p-3 sm:p-4">
-        <div className="crt-hud pointer-events-auto flex items-center gap-3 rounded-hud px-3.5 py-2 shadow-hud">
-          <div className="flex items-center gap-2">
-            <span className="relative flex h-2 w-2" aria-hidden="true">
+      <motion.header
+        initial={{ opacity: 0, y: -10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.3, ease: 'easeOut' }}
+        className="pointer-events-none fixed inset-x-0 top-0 z-30 flex items-center justify-between gap-2 p-2.5 sm:p-4"
+      >
+        <div className="crt-hud pointer-events-auto flex min-w-0 items-center gap-2 rounded-hud px-2.5 py-1.5 shadow-hud sm:gap-3 sm:px-3.5 sm:py-2">
+          <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
+            <span className="relative flex h-2 w-2 shrink-0" aria-hidden="true">
               <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-dusk-pink opacity-75" />
               <span className="relative inline-flex h-2 w-2 rounded-full bg-dusk-pink" />
             </span>
-            <span className="font-sans text-xs font-bold uppercase tracking-[0.14em] text-dusk-text sm:text-sm">
+            <span className="truncate font-sans text-[11px] font-bold uppercase tracking-[0.12em] text-dusk-text sm:text-sm sm:tracking-[0.14em]">
               Raghav Gupta
             </span>
           </div>
@@ -47,47 +59,49 @@ export function HudShell({
             <span>Kota, IN</span>
           </div>
 
-          <span className="h-3.5 w-px bg-white/10" aria-hidden="true" />
+          <span className="h-3 w-px shrink-0 bg-white/10 sm:h-3.5" aria-hidden="true" />
 
           <div
-            className="font-mono text-[11px] tracking-[0.12em] text-dusk-inkText"
+            className="shrink-0 font-mono text-[10px] tracking-[0.08em] text-dusk-inkText sm:text-[11px] sm:tracking-[0.12em]"
             aria-label="Current local time in Kota, India"
           >
             <span className="hidden text-dusk-dim md:inline">{dateLabel} · </span>
-            <span className="text-dusk-pink">{timeLabel}</span>
-            <span className="ml-1 text-dusk-dim">IST</span>
+            <span className="tabular-nums text-dusk-pink">{timeLabel}</span>
+            <span className="ml-1 hidden text-dusk-dim xs:inline sm:inline">IST</span>
           </div>
         </div>
 
-        <div className="pointer-events-auto flex items-center gap-2">
+        <div className="pointer-events-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
           <a
             href="https://github.com/raghavgupta000001"
             target="_blank"
             rel="noreferrer"
-            className="crt-hud flex h-9 items-center gap-2 rounded-hud px-3 font-mono text-[11px] uppercase tracking-[0.12em] text-dusk-muted shadow-hud transition hover:border-dusk-pink/50 hover:text-dusk-text"
+            className="crt-hud flex h-8 items-center gap-1.5 rounded-hud px-2.5 font-mono text-[11px] uppercase tracking-[0.12em] text-dusk-muted shadow-hud transition hover:border-dusk-pink/50 hover:text-dusk-text sm:h-9 sm:gap-2 sm:px-3"
             aria-label="Raghav Gupta on GitHub"
           >
             <GitBranch className="h-3.5 w-3.5 text-dusk-pink" />
             <span className="hidden md:inline">raghavgupta000001</span>
-            <ArrowUpRight className="h-3 w-3 text-dusk-dim" />
+            <ArrowUpRight className="hidden h-3 w-3 text-dusk-dim md:inline" />
           </a>
 
           <button
             type="button"
             onClick={onToggleViewMode}
             aria-pressed={viewMode === 'flat'}
-            className="crt-hud flex h-9 items-center gap-2 rounded-hud px-3.5 font-mono text-[11px] uppercase tracking-[0.12em] text-dusk-text shadow-hud transition hover:border-dusk-pink/60"
+            className="crt-hud flex h-8 items-center gap-1.5 rounded-hud px-2.5 font-mono text-[10px] uppercase tracking-[0.1em] text-dusk-text shadow-hud transition hover:border-dusk-pink/60 sm:h-9 sm:gap-2 sm:px-3.5 sm:text-[11px] sm:tracking-[0.12em]"
             title="Switch between 3D Room and Flat View"
           >
             {viewMode === '3d' ? (
               <>
                 <Box className="h-3.5 w-3.5 text-dusk-pink" />
-                <span>3D Room</span>
+                <span className="hidden sm:inline">3D Room</span>
+                <span className="sm:hidden">3D</span>
               </>
             ) : (
               <>
                 <Layers className="h-3.5 w-3.5 text-dusk-teal" />
-                <span>Flat View</span>
+                <span className="hidden sm:inline">Flat View</span>
+                <span className="sm:hidden">Flat</span>
               </>
             )}
           </button>
@@ -98,39 +112,56 @@ export function HudShell({
             aria-pressed={soundEnabled}
             aria-label={soundEnabled ? 'Mute desk audio' : 'Unmute desk audio'}
             title={soundEnabled ? 'Sound on (click to mute)' : 'Sound muted (click to unmute)'}
-            className="crt-hud flex h-9 items-center gap-2 rounded-hud px-3 font-mono text-[11px] uppercase tracking-[0.12em] text-dusk-text shadow-hud transition hover:border-dusk-pink/60"
+            className="crt-hud flex h-8 items-center gap-1.5 rounded-hud px-2.5 font-mono text-[11px] uppercase tracking-[0.12em] text-dusk-text shadow-hud transition hover:border-dusk-pink/60 sm:h-9 sm:gap-2 sm:px-3"
           >
             {soundEnabled ? (
               <Volume2 className="h-3.5 w-3.5 text-dusk-pink" />
             ) : (
               <VolumeX className="h-3.5 w-3.5 text-dusk-dim" />
             )}
-            <span className="flex h-3 items-end gap-[2px]" aria-hidden="true">
-              {[0.55, 0.95, 0.7, 0.45].map((height, idx) => (
-                <span
+            <span className="hidden h-3 items-end gap-[2px] sm:flex" aria-hidden="true">
+              {EQ_BARS.map((bar, idx) => (
+                <motion.span
                   key={idx}
-                  className={`w-[2px] rounded-full transition-all duration-200 ${
+                  animate={
+                    soundEnabled
+                      ? { height: [bar.min, bar.max, bar.min] }
+                      : { height: 3 }
+                  }
+                  transition={
+                    soundEnabled
+                      ? {
+                          duration: bar.duration,
+                          repeat: Infinity,
+                          repeatType: 'mirror',
+                          ease: 'easeInOut',
+                        }
+                      : { duration: 0.2 }
+                  }
+                  className={`w-[2px] rounded-full ${
                     soundEnabled ? 'bg-dusk-pink' : 'bg-dusk-dim/50'
                   }`}
-                  style={{ height: soundEnabled ? `${Math.round(height * 12)}px` : '3px' }}
                 />
               ))}
             </span>
           </button>
         </div>
-      </header>
+      </motion.header>
 
       {/* Main Content Stage */}
-      <main className="mx-auto flex w-full max-w-5xl flex-1 items-center justify-center px-4 pb-28 pt-20 sm:px-6 sm:pt-24">
+      <main className="mx-auto flex w-full max-w-5xl flex-1 items-center justify-center px-3.5 pb-[calc(5.5rem+env(safe-area-inset-bottom))] pt-16 sm:px-6 sm:pb-28 sm:pt-24">
         {children}
       </main>
 
       {/* Persistent Bottom HUD Dock */}
-      <nav
+      <motion.nav
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.3, ease: 'easeOut' }}
         aria-label="Portfolio sections"
-        className="pointer-events-none fixed inset-x-0 bottom-3 z-30 flex justify-center px-3 sm:bottom-4"
+        className="pointer-events-none fixed inset-x-0 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 flex justify-center px-2.5 sm:bottom-4 sm:px-3"
       >
-        <div className="crt-hud pointer-events-auto flex items-center gap-1 rounded-2xl p-1.5 shadow-hud sm:rounded-hud">
+        <div className="crt-hud pointer-events-auto flex max-w-full items-center gap-0.5 overflow-x-auto rounded-2xl p-1 shadow-hud sm:gap-1 sm:rounded-hud sm:p-1.5">
           {NAV_SECTIONS.map((section) => {
             const isActive = section.id === activeSection;
             return (
@@ -139,9 +170,9 @@ export function HudShell({
                 type="button"
                 onClick={() => onSelectSection(section.id)}
                 aria-current={isActive ? 'page' : undefined}
-                className={`relative flex items-center gap-1.5 rounded-[9px] px-3 py-2 font-mono text-[11px] uppercase tracking-[0.08em] transition-colors sm:px-4 sm:text-xs ${
+                className={`relative flex shrink-0 items-center gap-1 rounded-[9px] px-2.5 py-2 font-mono text-[10px] uppercase tracking-[0.06em] transition-colors sm:gap-1.5 sm:px-4 sm:text-xs sm:tracking-[0.08em] ${
                   isActive
-                    ? 'text-dusk-pinkInk font-bold'
+                    ? 'font-bold text-dusk-pinkInk'
                     : 'text-dusk-muted hover:text-dusk-text'
                 }`}
               >
@@ -152,7 +183,7 @@ export function HudShell({
                     className="crt-pill absolute inset-0 -z-10 rounded-[9px] shadow-pill"
                   />
                 )}
-                <span className={`text-[9px] ${isActive ? 'opacity-75' : 'text-dusk-dim'}`}>
+                <span className={`text-[8px] sm:text-[9px] ${isActive ? 'opacity-75' : 'text-dusk-dim'}`}>
                   {section.index}
                 </span>
                 <span>{section.label}</span>
@@ -160,7 +191,7 @@ export function HudShell({
             );
           })}
         </div>
-      </nav>
+      </motion.nav>
     </div>
   );
 }

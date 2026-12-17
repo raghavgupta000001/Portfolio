@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { motion } from 'framer-motion';
+import { motion, useReducedMotion } from 'framer-motion';
 import { Terminal, Volume2, VolumeX } from 'lucide-react';
 
 interface BootLoaderProps {
@@ -22,20 +22,24 @@ const TELEMETRY_LINES: TelemetryLine[] = [
 ];
 
 export function BootLoader({ onEnterWithSound, onEnterWithout }: BootLoaderProps) {
-  const [progress, setProgress] = useState(0);
+  const prefersReducedMotion = useReducedMotion();
+  const [progress, setProgress] = useState(prefersReducedMotion ? 100 : 0);
 
   useEffect(() => {
+    if (prefersReducedMotion) {
+      setProgress(100);
+      return;
+    }
+
     const start = performance.now();
-    const duration = 1550;
+    const duration = 1450;
     let rafId = 0;
 
     const tick = (now: number) => {
       const elapsed = now - start;
       const ratio = Math.min(1, elapsed / duration);
-      // Ease out slightly so early telemetry pops quickly and 100% settles cleanly
       const eased = 1 - Math.pow(1 - ratio, 2.1);
-      const next = Math.round(eased * 100);
-      setProgress(next);
+      setProgress(Math.round(eased * 100));
 
       if (ratio < 1) {
         rafId = window.requestAnimationFrame(tick);
@@ -44,22 +48,28 @@ export function BootLoader({ onEnterWithSound, onEnterWithout }: BootLoaderProps
 
     rafId = window.requestAnimationFrame(tick);
     return () => window.cancelAnimationFrame(rafId);
-  }, []);
+  }, [prefersReducedMotion]);
 
   const isComplete = progress >= 100;
 
   return (
     <motion.div
-      initial={{ opacity: 1 }}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
       exit={{ opacity: 0, scale: 1.015 }}
-      transition={{ duration: 0.35, ease: 'easeInOut' }}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-dusk-inkDeep p-4"
+      transition={{ duration: 0.32, ease: 'easeInOut' }}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-dusk-inkDeep px-3 py-6 sm:p-6"
       style={{
         backgroundImage:
-          'radial-gradient(circle at 50% 45%, rgba(255, 158, 187, 0.08), rgba(0, 0, 0, 0.55) 70%)',
+          'radial-gradient(circle at 50% 45%, rgba(255, 158, 187, 0.09), rgba(0, 0, 0, 0.62) 70%)',
       }}
     >
-      <div className="os-window-active w-full max-w-xl overflow-hidden rounded-os shadow-os">
+      <motion.div
+        initial={{ opacity: 0, y: 14, scale: 0.985 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={{ duration: 0.32, ease: 'easeOut' }}
+        className="os-window-active w-full max-w-xl overflow-hidden rounded-os shadow-os"
+      >
         {/* Titlebar */}
         <div className="flex h-9 items-center justify-between border-b border-black/40 bg-dusk-titlebar px-3.5">
           <div className="flex items-center gap-2 font-mono text-[11px] tracking-[0.06em] text-dusk-inkText">
@@ -74,10 +84,19 @@ export function BootLoader({ onEnterWithSound, onEnterWithout }: BootLoaderProps
         </div>
 
         {/* Terminal Body */}
-        <div className="bg-dusk-terminal/95 p-5 sm:p-7">
-          <div className="flex items-center justify-between gap-4 font-mono text-xs sm:text-sm">
-            <div className="truncate text-dusk-text">
-              <span className="text-dusk-pink">$</span> ./boot --user raghav --env ./desk
+        <div className="bg-dusk-terminal/95 p-4 sm:p-7">
+          <div className="flex items-center justify-between gap-3 font-mono text-[11px] sm:text-sm">
+            <div className="flex min-w-0 items-center gap-1.5 truncate text-dusk-text">
+              <span className="text-dusk-pink">$</span>
+              <span className="truncate">./boot --user raghav --env ./desk</span>
+              {!isComplete && (
+                <motion.span
+                  aria-hidden="true"
+                  animate={{ opacity: [1, 0, 1] }}
+                  transition={{ duration: 0.8, repeat: Infinity, ease: 'linear' }}
+                  className="inline-block h-3.5 w-1.5 shrink-0 bg-dusk-pink"
+                />
+              )}
             </div>
             <span className="shrink-0 font-bold tabular-nums text-dusk-amber">
               {String(progress).padStart(3, '0')}%
@@ -97,11 +116,15 @@ export function BootLoader({ onEnterWithSound, onEnterWithout }: BootLoaderProps
             {TELEMETRY_LINES.map((line) => {
               const visible = progress >= line.threshold;
               return (
-                <li
+                <motion.li
                   key={line.label}
-                  className={`flex items-start gap-2.5 transition-opacity duration-200 ${
-                    visible ? 'opacity-100' : 'opacity-20'
-                  }`}
+                  initial={false}
+                  animate={{
+                    opacity: visible ? 1 : 0.22,
+                    x: visible ? 0 : -4,
+                  }}
+                  transition={{ duration: 0.18, ease: 'easeOut' }}
+                  className="flex items-start gap-2 sm:gap-2.5"
                 >
                   <span
                     className={
@@ -113,23 +136,28 @@ export function BootLoader({ onEnterWithSound, onEnterWithout }: BootLoaderProps
                   <span className="text-dusk-muted">
                     <span className="text-dusk-inkText">{line.label}:</span> {line.detail}
                   </span>
-                </li>
+                </motion.li>
               );
             })}
           </ul>
 
           {/* Entry Actions */}
-          <div className="mt-7 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
-            <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-dusk-dim">
+          <motion.div
+            initial={false}
+            animate={{ opacity: isComplete ? 1 : 0.55, y: isComplete ? 0 : 3 }}
+            transition={{ duration: 0.24, ease: 'easeOut' }}
+            className="mt-6 flex flex-col gap-3 sm:mt-7 sm:flex-row sm:items-center sm:justify-between"
+          >
+            <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-dusk-dim sm:text-[11px]">
               {isComplete ? 'audio optional · web audio api' : 'initializing desk session...'}
             </p>
 
-            <div className="flex flex-wrap items-center gap-2.5">
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-2.5">
               <button
                 type="button"
                 disabled={!isComplete}
                 onClick={onEnterWithSound}
-                className="crt-pill flex items-center justify-center gap-2 rounded-hud px-4 py-2.5 font-mono text-xs font-bold uppercase tracking-[0.08em] text-dusk-pinkInk shadow-pill transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-40"
+                className="crt-pill flex min-h-[42px] w-full items-center justify-center gap-2 rounded-hud px-4 py-2.5 font-mono text-xs font-bold uppercase tracking-[0.08em] text-dusk-pinkInk shadow-pill transition hover:brightness-105 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40 sm:w-auto"
               >
                 <Volume2 className="h-3.5 w-3.5" />
                 <span>Enter with sound</span>
@@ -139,16 +167,15 @@ export function BootLoader({ onEnterWithSound, onEnterWithout }: BootLoaderProps
                 type="button"
                 disabled={!isComplete}
                 onClick={onEnterWithout}
-                className="crt-hud flex items-center justify-center gap-2 rounded-hud px-4 py-2.5 font-mono text-xs uppercase tracking-[0.08em] text-dusk-muted shadow-hud transition hover:border-dusk-pink/50 hover:text-dusk-text disabled:cursor-not-allowed disabled:opacity-40"
+                className="crt-hud flex min-h-[42px] w-full items-center justify-center gap-2 rounded-hud px-4 py-2.5 font-mono text-xs uppercase tracking-[0.08em] text-dusk-muted shadow-hud transition hover:border-dusk-pink/50 hover:text-dusk-text active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40 sm:w-auto"
               >
                 <VolumeX className="h-3.5 w-3.5" />
                 <span>Enter without</span>
               </button>
             </div>
-          </div>
+          </motion.div>
         </div>
-      </div>
+      </motion.div>
     </motion.div>
   );
 }
-
