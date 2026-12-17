@@ -23,6 +23,121 @@ function makeTexture(
   return texture;
 }
 
+export function createHerringboneFloorTexture(): THREE.CanvasTexture {
+  const tex = makeTexture(1024, 1024, (ctx, w, h) => {
+    ctx.fillStyle = '#1b1a1e';
+    ctx.fillRect(0, 0, w, h);
+
+    const plankW = 128;
+    const plankH = 32;
+    let seed = 13;
+    const rand = () => {
+      seed = (seed * 16807) % 2147483647;
+      return (seed - 1) / 2147483646;
+    };
+
+    for (let row = 0; row < h / plankH; row += 1) {
+      const offset = (row % 2) * (plankW / 2);
+      for (let col = -1; col <= w / plankW; col += 1) {
+        const x = col * plankW + offset;
+        const y = row * plankH;
+        const hue = 32 + Math.floor(rand() * 16);
+        const sat = 4 + Math.floor(rand() * 4);
+        const lit = 24 + Math.floor(rand() * 7);
+        ctx.fillStyle = `hsl(${hue}, ${sat}%, ${lit}%)`;
+        ctx.fillRect(x, y, plankW, plankH);
+
+        // Subtle wood grain lines
+        ctx.fillStyle = 'rgba(0,0,0,0.16)';
+        for (let g = 0; g < 3; g += 1) {
+          ctx.fillRect(x + 4, y + 6 + g * 9, plankW - 8, 1);
+        }
+
+        // Grout seam
+        ctx.strokeStyle = 'rgba(0, 0, 0, 0.55)';
+        ctx.lineWidth = 2.5;
+        ctx.strokeRect(x, y, plankW, plankH);
+      }
+    }
+  });
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(16, 16);
+  tex.rotation = Math.PI / 4;
+  return tex;
+}
+
+export function createRugTexture(): THREE.CanvasTexture {
+  return makeTexture(1024, 680, (ctx, w, h) => {
+    // Warm taupe-beige rug base (#a99d87)
+    ctx.fillStyle = '#a99d87';
+    ctx.fillRect(0, 0, w, h);
+
+    // Subtle woven speckles
+    ctx.fillStyle = 'rgba(58, 54, 50, 0.06)';
+    for (let y = 0; y < h; y += 6) {
+      ctx.fillRect(0, y, w, 1);
+    }
+
+    // Diagonal diamond lattice inside inner frame
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(58, 58, w - 116, h - 116);
+    ctx.clip();
+    ctx.strokeStyle = '#978b75';
+    ctx.lineWidth = 2.5;
+    const step = 48;
+    for (let d = -h; d < w + h; d += step) {
+      ctx.beginPath();
+      ctx.moveTo(d, 0);
+      ctx.lineTo(d + h, h);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(d, h);
+      ctx.lineTo(d + h, 0);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // Double dark border (#3a3632)
+    ctx.strokeStyle = '#3a3632';
+    ctx.lineWidth = 8;
+    ctx.strokeRect(28, 28, w - 56, h - 56);
+    ctx.lineWidth = 2.5;
+    ctx.strokeRect(56, 56, w - 112, h - 112);
+  });
+}
+
+export function createPaneledWallTexture(): THREE.CanvasTexture {
+  const tex = makeTexture(512, 512, (ctx, w, h) => {
+    ctx.fillStyle = '#5e5b55';
+    ctx.fillRect(0, 0, w, h);
+
+    // Subtle per-panel tone variation
+    const tiles = 2;
+    const size = w / tiles;
+    const tones = ['#5d5a54', '#615e58', '#5b5852', '#605d57'];
+    for (let ty = 0; ty < tiles; ty += 1) {
+      for (let tx = 0; tx < tiles; tx += 1) {
+        ctx.fillStyle = tones[ty * tiles + tx];
+        ctx.fillRect(tx * size, ty * size, size, size);
+        // Dark seam + subtle bevel highlight
+        ctx.strokeStyle = 'rgba(18, 18, 22, 0.72)';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(tx * size, ty * size, size, size);
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.04)';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(tx * size + 2, ty * size + 2, size - 4, size - 4);
+      }
+    }
+  });
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(7, 4.5);
+  return tex;
+}
+
 export function createMonitorBackTexture(): THREE.CanvasTexture {
   return makeTexture(512, 320, (ctx, w, h) => {
     const grad = ctx.createLinearGradient(0, 0, w, h);
@@ -32,7 +147,7 @@ export function createMonitorBackTexture(): THREE.CanvasTexture {
     ctx.fillRect(0, 0, w, h);
 
     ctx.fillStyle = '#ff9ebb';
-    ctx.font = '600 32px monospace';
+    ctx.font = '600 32px "Space Mono", monospace';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText('P R O J E C T S', w / 2, h / 2);
@@ -58,7 +173,6 @@ export function createPrimaryMonitorTexture(): THREE.CanvasTexture {
     ctx.fillStyle = '#8b849e';
     ctx.fillText('1 traceops99  2 eigen  3 aura-ai  4 x86-arm', 104, 32);
 
-    // 3x2 grid tiles preview
     const colors = ['#ff9ebb', '#f0a35e', '#8fd3c1', '#ffb3cb', '#b3a6ff', '#f0a35e'];
     for (let row = 0; row < 2; row += 1) {
       for (let col = 0; col < 3; col += 1) {
@@ -85,66 +199,62 @@ export function createDuskWindowTexture(): THREE.CanvasTexture {
     const sky = ctx.createLinearGradient(0, 0, 0, h);
     sky.addColorStop(0, '#2a2140');
     sky.addColorStop(0.32, '#5a3670');
-    sky.addColorStop(0.65, '#b9648f');
+    sky.addColorStop(0.66, '#b9648f');
     sky.addColorStop(1, '#f0a894');
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, w, h);
 
-    // Horizon sun glow
-    const sun = ctx.createRadialGradient(w * 0.48, h * 0.72, 12, w * 0.48, h * 0.72, 260);
-    sun.addColorStop(0, 'rgba(255, 208, 164, 0.75)');
+    const sun = ctx.createRadialGradient(w * 0.45, h * 0.72, 12, w * 0.45, h * 0.72, 280);
+    sun.addColorStop(0, 'rgba(255, 208, 164, 0.8)');
     sun.addColorStop(1, 'rgba(255, 168, 148, 0)');
     ctx.fillStyle = sun;
     ctx.fillRect(0, 0, w, h);
 
-    // Distant silhouette towers
     const farTowers = [
-      [20, 180, 90, 332, '#3a2d4c'],
-      [120, 120, 110, 392, '#322645'],
-      [250, 210, 95, 302, '#433254'],
-      [370, 95, 130, 417, '#342848'],
-      [515, 150, 105, 362, '#3d2f50'],
-      [635, 115, 115, 397, '#2d223f'],
+      [15, 150, 96, 362, '#413254'],
+      [120, 100, 115, 412, '#352949'],
+      [250, 195, 95, 317, '#47365a'],
+      [365, 80, 132, 432, '#372a4b'],
+      [512, 135, 110, 377, '#433356'],
+      [632, 95, 125, 417, '#312543'],
     ] as const;
 
     farTowers.forEach(([bx, by, bw, bh, col]) => {
       ctx.fillStyle = col;
       ctx.fillRect(bx, by, bw, bh);
 
-      // Lit warm dusk apartment windows
       for (let wy = by + 16; wy < h - 90; wy += 22) {
         for (let wx = bx + 12; wx < bx + bw - 16; wx += 18) {
           if ((wx + wy) % 5 !== 0) {
-            ctx.fillStyle = (wx * wy) % 3 === 0 ? '#ffd79a' : 'rgba(255, 198, 140, 0.35)';
+            ctx.fillStyle = (wx * wy) % 3 === 0 ? '#ffd79a' : 'rgba(255, 198, 140, 0.38)';
             ctx.fillRect(wx, wy, 9, 12);
           }
         }
       }
     });
 
-    // Foreground low-poly dusk buildings with rooftop parapets & warm lit windows
-    ctx.fillStyle = '#4f374b';
+    // Warm sunlit dusk foreground buildings
+    ctx.fillStyle = '#5a3d4e';
     ctx.fillRect(190, 368, 175, 144);
-    ctx.fillStyle = '#6c495a';
-    ctx.fillRect(190, 368, 175, 10);
-    ctx.fillStyle = '#5e3f52';
-    ctx.fillRect(378, 342, 240, 170);
     ctx.fillStyle = '#8b5c65';
+    ctx.fillRect(190, 368, 175, 10);
+    ctx.fillStyle = '#a4695d';
+    ctx.fillRect(378, 342, 240, 170);
+    ctx.fillStyle = '#d38c6e';
     ctx.fillRect(378, 342, 240, 12);
     ctx.fillStyle = '#241b2f';
     ctx.fillRect(0, 410, 200, 102);
 
-    // Lit windows on foreground buildings
     for (let wy = 392; wy < 495; wy += 24) {
       for (let wx = 208; wx < 345; wx += 26) {
         if ((wx + wy) % 3 !== 0) {
-          ctx.fillStyle = 'rgba(255, 214, 155, 0.65)';
+          ctx.fillStyle = 'rgba(255, 214, 155, 0.68)';
           ctx.fillRect(wx, wy, 12, 12);
         }
       }
       for (let wx = 396; wx < 596; wx += 26) {
         if ((wx * 2 + wy) % 4 !== 0) {
-          ctx.fillStyle = 'rgba(255, 205, 148, 0.55)';
+          ctx.fillStyle = 'rgba(255, 224, 170, 0.65)';
           ctx.fillRect(wx, wy - 20, 12, 12);
         }
       }
@@ -184,13 +294,17 @@ export function createDuskWindowTexture(): THREE.CanvasTexture {
   });
 }
 
-export function createPosterTexture(variant: 'mountain' | 'sunset'): THREE.CanvasTexture {
+export function createPosterTexture(variant: 'mountain' | 'sunset' | 'city'): THREE.CanvasTexture {
   return makeTexture(256, 256, (ctx, w, h) => {
     const sky = ctx.createLinearGradient(0, 0, 0, h);
     if (variant === 'mountain') {
       sky.addColorStop(0, '#12152b');
       sky.addColorStop(0.65, '#3b2d5e');
       sky.addColorStop(1, '#8c6aa8');
+    } else if (variant === 'city') {
+      sky.addColorStop(0, '#1c1836');
+      sky.addColorStop(0.6, '#6e3d75');
+      sky.addColorStop(1, '#ff9ebb');
     } else {
       sky.addColorStop(0, '#2a1d42');
       sky.addColorStop(0.55, '#b85c88');
@@ -209,6 +323,11 @@ export function createPosterTexture(variant: 'mountain' | 'sunset'): THREE.Canva
       ctx.lineTo(w, h);
       ctx.closePath();
       ctx.fill();
+    } else if (variant === 'city') {
+      ctx.fillStyle = '#161428';
+      [20, 62, 110, 165, 210].forEach((bx, idx) => {
+        ctx.fillRect(bx, 110 + (idx % 3) * 24, 34, h);
+      });
     } else {
       ctx.fillStyle = '#ffd1a9';
       ctx.beginPath();
@@ -252,15 +371,12 @@ export function createBadgeTexture(
     ctx.fillStyle = '#eceaf0';
     ctx.fillRect(0, 0, w, h);
 
-    // Header band
     ctx.fillStyle = headerColor;
     ctx.fillRect(0, 0, w, 118);
 
-    // Lanyard slot cutout
     ctx.fillStyle = '#181a26';
     ctx.fillRect(w / 2 - 28, 14, 56, 12);
 
-    // Org title (wrapped up to 2 lines)
     ctx.fillStyle = '#ffffff';
     ctx.font = 'bold 22px "Space Grotesk", sans-serif';
     ctx.textAlign = 'center';
@@ -273,7 +389,6 @@ export function createBadgeTexture(
     ctx.font = '11px "Space Mono", monospace';
     ctx.fillText(category === 'work' ? 'WORK' : 'RESPONSIBILITY', w / 2, 105);
 
-    // Circular Avatar Photo
     const cx = w / 2;
     const cy = 166;
     const radius = 32;
@@ -293,7 +408,6 @@ export function createBadgeTexture(
     }
     ctx.restore();
 
-    // Role title (wrapped up to 2 lines)
     ctx.fillStyle = '#17121c';
     ctx.font = 'bold 17px "Space Grotesk", sans-serif';
     const roleLines = wrapLines(ctx, role, w - 32).slice(0, 2);
@@ -301,20 +415,17 @@ export function createBadgeTexture(
       ctx.fillText(line, w / 2, 224 + idx * 21);
     });
 
-    // Period
     if (period) {
       ctx.fillStyle = '#5d5670';
       ctx.font = '12px "Space Mono", monospace';
       ctx.fillText(period.toUpperCase(), w / 2, 274);
     }
 
-    // Barcode lines
     ctx.fillStyle = '#17121c';
     for (let x = 44; x < w - 44; x += 7) {
       ctx.fillRect(x, 294, x % 14 === 0 ? 4 : 2, 32);
     }
 
-    // Click to flip footer
     ctx.fillStyle = '#6b6480';
     ctx.font = '11px "Space Mono", monospace';
     ctx.fillText('CLICK TO FLIP', w / 2, 348);
@@ -332,7 +443,7 @@ export function createBadgeTexture(
       }
     })
     .catch(() => {
-      // Keep RG monogram fallback
+      // Keep RG fallback
     });
 
   return texture;
@@ -399,15 +510,15 @@ export function createBadgeBackTexture(
 }
 
 export function createPegboardTexture(): THREE.CanvasTexture {
-  return makeTexture(512, 256, (ctx, w, h) => {
-    ctx.fillStyle = '#1b1d2b';
+  return makeTexture(512, 280, (ctx, w, h) => {
+    ctx.fillStyle = '#2d303c';
     ctx.fillRect(0, 0, w, h);
 
-    ctx.fillStyle = '#0c0d14';
-    for (let y = 16; y < h - 8; y += 18) {
-      for (let x = 16; x < w - 8; x += 18) {
+    ctx.fillStyle = '#0d0e15';
+    for (let y = 16; y < h - 8; y += 16) {
+      for (let x = 16; x < w - 8; x += 16) {
         ctx.beginPath();
-        ctx.arc(x, y, 2.8, 0, Math.PI * 2);
+        ctx.arc(x, y, 2.6, 0, Math.PI * 2);
         ctx.fill();
       }
     }
@@ -421,7 +532,6 @@ export function createRobotBinaryFaceTexture(): THREE.CanvasTexture {
     ctx.font = '700 12px monospace';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    // Fallback binary eyes while avatar.jpg loads
     ctx.fillStyle = '#e5e7eb';
     for (let y = 6; y < 22; y += 1) {
       for (let x = 14; x < 38; x += 1) {
@@ -442,7 +552,7 @@ export function createRobotBinaryFaceTexture(): THREE.CanvasTexture {
       }
     })
     .catch(() => {
-      // Keep fallback binary matrix if image unavailable
+      // Keep fallback
     });
 
   return texture;
@@ -459,7 +569,7 @@ export function createPhoneTexture(): THREE.CanvasTexture {
 
     ctx.fillStyle = '#f4e7e2';
     ctx.font = 'bold 54px monospace';
-    ctx.fillText('20:54', 26, 130);
+    ctx.fillText('22:20', 26, 130);
 
     ctx.fillStyle = '#ff9ebb';
     ctx.fillRect(26, 178, w - 52, 86);

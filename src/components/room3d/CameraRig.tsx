@@ -46,20 +46,25 @@ export function CameraRig({
 
   useFrame((_, delta) => {
     const controls = controlsRef.current;
-    if (!controls || !isLerping.current) return;
+    if (!controls) return;
 
-    const step = 1 - Math.exp(-6.2 * Math.min(delta, 0.05));
-    camera.position.lerp(desiredPos.current, step);
-    controls.target.lerp(desiredTarget.current, step);
-    controls.update();
-
-    const posDist = camera.position.distanceTo(desiredPos.current);
-    const targetDist = controls.target.distanceTo(desiredTarget.current);
-    if (posDist < 0.012 && targetDist < 0.012) {
-      camera.position.copy(desiredPos.current);
-      controls.target.copy(desiredTarget.current);
+    if (isLerping.current) {
+      const step = 1 - Math.exp(-6.2 * Math.min(delta, 0.05));
+      camera.position.lerp(desiredPos.current, step);
+      controls.target.lerp(desiredTarget.current, step);
       controls.update();
-      isLerping.current = false;
+
+      const posDist = camera.position.distanceTo(desiredPos.current);
+      const targetDist = controls.target.distanceTo(desiredTarget.current);
+      if (posDist < 0.02 && targetDist < 0.02) {
+        camera.position.copy(desiredPos.current);
+        controls.target.copy(desiredTarget.current);
+        controls.update();
+        isLerping.current = false;
+      }
+    } else if (dockedSection === null && camera.position.x > 9.8) {
+      // Prevent clipping past the right wall / sofa boundary
+      camera.position.x = 9.8;
     }
   });
 
@@ -70,15 +75,15 @@ export function CameraRig({
       enablePan={false}
       enableDamping
       dampingFactor={0.065}
-      rotateSpeed={0.68}
+      rotateSpeed={0.65}
       zoomSpeed={0.75}
       enabled={dockedSection === null}
-      minDistance={1.9}
-      maxDistance={4.2}
-      minPolarAngle={Math.PI * 0.22}
-      maxPolarAngle={Math.PI * 0.44}
-      minAzimuthAngle={-Math.PI * 0.16}
-      maxAzimuthAngle={Math.PI * 0.34}
+      minDistance={7.0}
+      maxDistance={16.5}
+      minPolarAngle={Math.PI * 0.16}
+      maxPolarAngle={Math.PI * 0.43}
+      minAzimuthAngle={-0.28}
+      maxAzimuthAngle={1.38}
       onStart={() => {
         isLerping.current = false;
         onUserDrag?.();

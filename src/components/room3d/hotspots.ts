@@ -13,16 +13,17 @@ export interface RoomHotspot {
   camera: CameraPose;
 }
 
-export const PEGBOARD_POS: [number, number, number] = [1.35, 1.02, -1.52];
+// Exact reference-scale world coordinates (floor y = 0, back wall z = -4.45, left wall x = -6.5)
+export const PEGBOARD_POS: [number, number, number] = [4.06, 4.0, -4.37];
 
 export const DEFAULT_ROOM_CAMERA: CameraPose = {
-  position: [1.32, 1.88, 3.55],
-  target: [-0.22, 0.4, -0.35],
+  position: [8.85, 6.35, 9.4],
+  target: [1.85, 2.35, -1.35],
 };
 
 export function getPegboardBadgeLocalX(index: number, total: number): number {
   if (total <= 1) return 0;
-  const span = Math.min(1.06, (total - 1) * 0.3);
+  const span = Math.min(3.5, (total - 1) * 0.96);
   const step = span / (total - 1);
   return -span / 2 + index * step;
 }
@@ -30,10 +31,10 @@ export function getPegboardBadgeLocalX(index: number, total: number): number {
 export function getExperienceBadgeCamera(index: number, total: number): CameraPose {
   const localX = getPegboardBadgeLocalX(index, total);
   const worldX = PEGBOARD_POS[0] + localX;
-  const badgeY = PEGBOARD_POS[1] - 0.08;
+  const badgeY = PEGBOARD_POS[1] - 0.25;
   return {
-    position: [worldX, badgeY + 0.02, -0.82],
-    target: [worldX, badgeY, PEGBOARD_POS[2] + 0.04],
+    position: [worldX, badgeY + 0.06, -1.25],
+    target: [worldX, badgeY, PEGBOARD_POS[2] + 0.06],
   };
 }
 
@@ -42,37 +43,37 @@ export const ROOM_HOTSPOTS: RoomHotspot[] = [
     section: 'projects',
     index: '01',
     label: 'Projects · Monitor',
-    markerPos: [-1.06, 0.68, 0.24],
+    markerPos: [0.195, 3.55, 0.6],
     camera: {
-      position: [-0.65, 0.38, -0.68],
-      target: [-0.65, 0.34, 0.24],
+      position: [0.195, 2.48, -2.15],
+      target: [0.195, 2.42, 0.6],
     },
   },
   {
     section: 'experience',
     index: '02',
     label: 'Experience · Pegboard',
-    markerPos: [1.35, 1.44, -1.44],
+    markerPos: [4.06, 5.75, -4.3],
     camera: getExperienceBadgeCamera(0, 4),
   },
   {
     section: 'about',
     index: '03',
     label: 'About · Binary Robot',
-    markerPos: [-0.65, 1.04, -0.34],
+    markerPos: [0.195, 3.92, -1.55],
     camera: {
-      position: [-0.65, 0.72, 0.66],
-      target: [-0.65, 0.68, -0.21],
+      position: [0.195, 2.95, 1.35],
+      target: [0.195, 2.88, -1.45],
     },
   },
   {
     section: 'contact',
     index: '04',
     label: 'Contact · Phone',
-    markerPos: [-0.02, 0.22, 0.48],
+    markerPos: [2.25, 2.15, 0.35],
     camera: {
-      position: [-0.02, 0.76, 0.62],
-      target: [-0.02, 0.06, 0.48],
+      position: [2.25, 4.15, 0.95],
+      target: [2.25, 1.62, 0.35],
     },
   },
 ];

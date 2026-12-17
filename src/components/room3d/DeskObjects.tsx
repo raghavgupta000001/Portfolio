@@ -8,12 +8,13 @@ import {
   createBadgeBackTexture,
   createBadgeTexture,
   createDuskWindowTexture,
+  createHerringboneFloorTexture,
   createMonitorBackTexture,
+  createPaneledWallTexture,
   createPegboardTexture,
-  createPhoneTexture,
-  createPosterTexture,
   createPrimaryMonitorTexture,
   createRobotBinaryFaceTexture,
+  createRugTexture,
 } from './canvasTextures';
 import {
   getPegboardBadgeLocalX,
@@ -43,6 +44,48 @@ const BADGE_PALETTE = [
   { header: '#6d28d9', strap: '#7c3aed' },
 ];
 
+function createRoundedRectShape(width: number, depth: number, radius: number) {
+  const w = width / 2;
+  const h = depth / 2;
+  const r = Math.min(radius, w, h);
+  const shape = new THREE.Shape();
+  shape.moveTo(-w + r, -h);
+  shape.lineTo(w - r, -h);
+  shape.quadraticCurveTo(w, -h, w, -h + r);
+  shape.lineTo(w, h - r);
+  shape.quadraticCurveTo(w, h, w - r, h);
+  shape.lineTo(-w + r, h);
+  shape.quadraticCurveTo(-w, h, -w, h - r);
+  shape.lineTo(-w, -h + r);
+  shape.quadraticCurveTo(-w, -h, -w + r, -h);
+  return shape;
+}
+
+function createRoundedDeskGeometry(
+  width: number,
+  depth: number,
+  thickness: number,
+  radius: number
+) {
+  const shape = createRoundedRectShape(width, depth, radius);
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth: thickness,
+    bevelEnabled: false,
+    curveSegments: 16,
+  });
+  geo.rotateX(-Math.PI / 2);
+  return geo;
+}
+
+function createWallMap(base: THREE.CanvasTexture, widthM: number, heightM: number) {
+  const clone = base.clone();
+  clone.needsUpdate = true;
+  clone.wrapS = THREE.RepeatWrapping;
+  clone.wrapT = THREE.RepeatWrapping;
+  clone.repeat.set(Math.max(1, widthM / 2.8), Math.max(1, heightM / 2.8));
+  return clone;
+}
+
 function HotspotMarker({
   hotspot,
   active,
@@ -66,7 +109,7 @@ function HotspotMarker({
     if (!meshRef.current) return;
     const t = clock.getElapsedTime();
     meshRef.current.rotation.y = t * 1.1;
-    meshRef.current.position.y = hotspot.markerPos[1] + Math.sin(t * 2.2) * 0.02;
+    meshRef.current.position.y = hotspot.markerPos[1] + Math.sin(t * 2.2) * 0.05;
   });
 
   if (active) return null;
@@ -86,20 +129,20 @@ function HotspotMarker({
         }}
         onPointerOut={() => setHovered(false)}
       >
-        <octahedronGeometry args={[0.036, 0]} />
+        <octahedronGeometry args={[0.105, 0]} />
         <meshStandardMaterial
-          color={hovered ? '#ffb3cb' : '#ff9ebb'}
+          color={hovered ? '#ffd1e0' : '#ff9ebb'}
           emissive="#ff9ebb"
-          emissiveIntensity={hovered ? 2.2 : 1.35}
+          emissiveIntensity={hovered ? 2.4 : 1.4}
           roughness={0.2}
         />
       </mesh>
 
       {hovered && (
         <Html
-          position={[hotspot.markerPos[0], hotspot.markerPos[1] + 0.14, hotspot.markerPos[2]]}
+          position={[hotspot.markerPos[0], hotspot.markerPos[1] + 0.36, hotspot.markerPos[2]]}
           center
-          distanceFactor={4.2}
+          distanceFactor={9.5}
         >
           <div className="crt-hud pointer-events-none whitespace-nowrap rounded-md px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.12em] text-dusk-text shadow-hud">
             <span className="mr-1.5 text-dusk-pink">{hotspot.index}</span>
@@ -173,11 +216,11 @@ function PegboardBadge3D({
 
     const dt = Math.min(delta, 0.05);
     const targetRotY = isFlipped ? Math.PI : 0;
-    const targetZ = dockedExperience && isFocused ? 0.085 : 0.038;
-    const targetScale = dockedExperience && isFocused ? 1.07 : 1;
+    const targetZ = dockedExperience && isFocused ? 0.24 : 0.095;
+    const targetScale = dockedExperience && isFocused ? 1.09 : 1;
     const idleTiltZ = dockedExperience
       ? 0
-      : Math.sin(clock.getElapsedTime() * 1.3 + index * 1.4) * 0.018;
+      : Math.sin(clock.getElapsedTime() * 1.3 + index * 1.4) * 0.02;
 
     grp.rotation.y = THREE.MathUtils.damp(grp.rotation.y, targetRotY, 8, dt);
     grp.rotation.z = THREE.MathUtils.damp(grp.rotation.z, idleTiltZ, 6, dt);
@@ -187,21 +230,21 @@ function PegboardBadge3D({
   });
 
   return (
-    <group position={[localX, -0.06, 0]}>
-      {/* Colored Fabric Lanyard Strap + Metal Clip */}
-      <mesh position={[0, 0.23, 0.025]}>
-        <boxGeometry args={[0.026, 0.34, 0.008]} />
+    <group position={[localX, -0.25, 0]}>
+      {/* Lanyard Strap + Metal Clip */}
+      <mesh position={[0, 0.78, 0.06]}>
+        <boxGeometry args={[0.085, 0.86, 0.022]} />
         <meshStandardMaterial color={palette.strap} roughness={0.6} />
       </mesh>
-      <mesh position={[0, 0.145, 0.03]}>
-        <boxGeometry args={[0.044, 0.026, 0.014]} />
+      <mesh position={[0, 0.51, 0.075]}>
+        <boxGeometry args={[0.145, 0.08, 0.036]} />
         <meshStandardMaterial color="#9ca3af" metalness={0.65} roughness={0.35} />
       </mesh>
 
       {/* Flippable 3D ID Card */}
       <group
         ref={cardGroupRef}
-        position={[0, -0.04, 0.038]}
+        position={[0, 0, 0.095]}
         onClick={(e) => {
           e.stopPropagation();
           onSelect();
@@ -213,12 +256,11 @@ function PegboardBadge3D({
         onPointerOut={() => setHovered(false)}
       >
         <mesh castShadow>
-          <boxGeometry args={[0.22, 0.29, 0.01]} />
+          <boxGeometry args={[0.72, 0.98, 0.026]} />
           <meshStandardMaterial color="#1b1f33" roughness={0.5} />
         </mesh>
-        {/* Front Face */}
-        <mesh position={[0, 0, 0.006]}>
-          <planeGeometry args={[0.214, 0.284]} />
+        <mesh position={[0, 0, 0.015]}>
+          <planeGeometry args={[0.695, 0.955]} />
           <meshStandardMaterial
             map={frontTex}
             roughness={0.45}
@@ -227,9 +269,8 @@ function PegboardBadge3D({
             emissiveIntensity={dockedExperience && isFocused ? 0.14 : 0.05}
           />
         </mesh>
-        {/* Back Face */}
-        <mesh position={[0, 0, -0.006]} rotation={[0, Math.PI, 0]}>
-          <planeGeometry args={[0.214, 0.284]} />
+        <mesh position={[0, 0, -0.015]} rotation={[0, Math.PI, 0]}>
+          <planeGeometry args={[0.695, 0.955]} />
           <meshStandardMaterial
             map={backTex}
             roughness={0.45}
@@ -252,399 +293,515 @@ export function DeskObjects({
   onSelectBadge,
 }: DeskObjectsProps) {
   const textures = useMemo(() => {
+    const wallBase = createPaneledWallTexture();
     return {
+      floor: createHerringboneFloorTexture(),
+      rug: createRugTexture(),
+      wallLeftCol: createWallMap(wallBase, 2.1, 10),
+      wallRightCol: createWallMap(wallBase, 10.6, 10),
+      wallWinBot: createWallMap(wallBase, 6.3, 2.45),
+      wallWinTop: createWallMap(wallBase, 6.3, 3.35),
+      wallSide: createWallMap(wallBase, 11.6, 10),
+      wallBase,
       monitorBack: createMonitorBackTexture(),
       monitorFront: createPrimaryMonitorTexture(),
       robotFace: createRobotBinaryFaceTexture(),
       window: createDuskWindowTexture(),
       pegboard: createPegboardTexture(),
-      posterMountain: createPosterTexture('mountain'),
-      posterSunset: createPosterTexture('sunset'),
-      phone: createPhoneTexture(),
+    };
+  }, []);
+
+  const geometries = useMemo(() => {
+    return {
+      deskTop: createRoundedDeskGeometry(5.97, 2.6, 0.09, 0.35),
+      deskUnderRim: createRoundedDeskGeometry(5.91, 2.54, 0.05, 0.33),
+      deskLedPerimeter: createRoundedDeskGeometry(5.84, 2.47, 0.028, 0.31),
+      deskBody: createRoundedDeskGeometry(5.78, 2.42, 1.5, 0.3),
     };
   }, []);
 
   useEffect(() => {
     return () => {
       Object.values(textures).forEach((tex) => tex.dispose());
+      Object.values(geometries).forEach((geo) => geo.dispose());
     };
-  }, [textures]);
+  }, [textures, geometries]);
 
-  const badgeEntries = experiences.slice(0, 5);
+  const robotHeadRef = useRef<THREE.Group | null>(null);
+  const robotChestDotRef = useRef<THREE.Mesh | null>(null);
+
+  useFrame(({ clock }) => {
+    const t = clock.getElapsedTime();
+    if (robotHeadRef.current) {
+      robotHeadRef.current.rotation.y = Math.sin(t * 0.75) * 0.05;
+      robotHeadRef.current.rotation.x = -0.04 + Math.sin(t * 1.1) * 0.02;
+    }
+    if (robotChestDotRef.current) {
+      const mat = robotChestDotRef.current.material as THREE.MeshStandardMaterial;
+      mat.emissiveIntensity = 1.1 + Math.sin(t * 2.4) * 0.35;
+    }
+  });
+
+  const monitorClickable = dockedSection === null;
+  const aboutClickable = dockedSection === null;
+  const contactClickable = dockedSection === null;
 
   return (
     <group>
-      {/* Floor + Bordered Studio Rug */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.78, 0]} receiveShadow>
-        <planeGeometry args={[14, 14]} />
-        <meshStandardMaterial color="#181924" roughness={0.88} metalness={0.05} />
-      </mesh>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[-0.35, -0.775, 0.25]} receiveShadow>
-        <planeGeometry args={[3.35, 2.35]} />
-        <meshStandardMaterial color="#6e666a" roughness={0.95} />
-      </mesh>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[-0.35, -0.772, 0.25]} receiveShadow>
-        <planeGeometry args={[3.15, 2.15]} />
-        <meshStandardMaterial color="#837b7e" roughness={0.95} />
+      {/* ======================== STUDIO ROOM SHELL ======================== */}
+      {/* Herringbone Hardwood Floor */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[1.8, 0, 1.2]} receiveShadow>
+        <planeGeometry args={[28, 24]} />
+        <meshStandardMaterial map={textures.floor} roughness={0.94} />
       </mesh>
 
-      {/* Back & Left Matte Charcoal Paneled Walls */}
-      <mesh position={[0.2, 1.4, -1.6]} receiveShadow>
-        <planeGeometry args={[10, 5.2]} />
-        <meshStandardMaterial color="#1e202d" roughness={0.88} />
-      </mesh>
-      <mesh position={[-2.5, 1.4, 0.4]} rotation={[0, Math.PI / 2, 0]} receiveShadow>
-        <planeGeometry args={[10, 5.2]} />
-        <meshStandardMaterial color="#1a1c28" roughness={0.9} />
+      {/* Diamond-Lattice Bordered Area Rug */}
+      <mesh position={[0.5, 0.02, -0.6]} receiveShadow>
+        <boxGeometry args={[9.0, 0.04, 6.0]} />
+        <meshStandardMaterial map={textures.rug} roughness={0.95} />
       </mesh>
 
-      {/* Subtle Wall Panel Grid Seams on Back Wall */}
-      {[-1.5, -0.35, 0.78, 1.95].map((sx) => (
-        <mesh key={sx} position={[sx, 1.4, -1.592]}>
-          <boxGeometry args={[0.014, 4.8, 0.008]} />
-          <meshStandardMaterial color="#12141e" />
-        </mesh>
-      ))}
+      {/* Back Wall (z = -4.45) built around window cutout (x in [-4.4, 1.9], y in [2.45, 6.65]) */}
+      <mesh position={[-5.45, 5, -4.575]} castShadow receiveShadow>
+        <boxGeometry args={[2.1, 10, 0.25]} />
+        <meshStandardMaterial map={textures.wallLeftCol} roughness={0.9} />
+      </mesh>
+      <mesh position={[7.2, 5, -4.575]} castShadow receiveShadow>
+        <boxGeometry args={[10.6, 10, 0.25]} />
+        <meshStandardMaterial map={textures.wallRightCol} roughness={0.9} />
+      </mesh>
+      <mesh position={[-1.25, 1.225, -4.575]} castShadow receiveShadow>
+        <boxGeometry args={[6.3, 2.45, 0.25]} />
+        <meshStandardMaterial map={textures.wallWinBot} roughness={0.9} />
+      </mesh>
+      <mesh position={[-1.25, 8.325, -4.575]} castShadow receiveShadow>
+        <boxGeometry args={[6.3, 3.35, 0.25]} />
+        <meshStandardMaterial map={textures.wallWinTop} roughness={0.9} />
+      </mesh>
 
-      {/* Large Wide Dusk City Window on Back Wall */}
-      <group position={[-0.42, 1.05, -1.56]}>
-        <mesh>
-          <boxGeometry args={[2.16, 1.38, 0.06]} />
-          <meshStandardMaterial color="#11131e" roughness={0.7} />
-        </mesh>
-        <mesh position={[0, 0, 0.036]}>
-          <planeGeometry args={[2.02, 1.24]} />
-          <meshBasicMaterial map={textures.window} />
-        </mesh>
-        <mesh position={[0, 0, 0.044]}>
-          <boxGeometry args={[0.035, 1.24, 0.02]} />
-          <meshStandardMaterial color="#141622" />
-        </mesh>
-        <mesh position={[0, 0.14, 0.044]}>
-          <boxGeometry args={[2.02, 0.03, 0.02]} />
-          <meshStandardMaterial color="#141622" />
-        </mesh>
-      </group>
+      {/* Left Wall (x = -6.5) */}
+      <mesh position={[-6.625, 5, 1.2]} castShadow receiveShadow>
+        <boxGeometry args={[0.25, 10, 11.6]} />
+        <meshStandardMaterial map={textures.wallSide} roughness={0.9} />
+      </mesh>
 
-      {/* Left Wall Framed Posters & Floating Shelf */}
-      <group position={[-2.46, 1.62, -0.68]} rotation={[0, Math.PI / 2, 0]}>
-        <mesh>
-          <boxGeometry args={[0.48, 0.48, 0.03]} />
-          <meshStandardMaterial color="#11131c" />
-        </mesh>
-        <mesh position={[0, 0, 0.018]}>
-          <planeGeometry args={[0.4, 0.4]} />
-          <meshBasicMaterial map={textures.posterMountain} />
-        </mesh>
-      </group>
-      <group position={[-2.46, 1.62, -0.05]} rotation={[0, Math.PI / 2, 0]}>
-        <mesh>
-          <boxGeometry args={[0.48, 0.48, 0.03]} />
-          <meshStandardMaterial color="#11131c" />
-        </mesh>
-        <mesh position={[0, 0, 0.018]}>
-          <planeGeometry args={[0.4, 0.4]} />
-          <meshBasicMaterial map={textures.posterSunset} />
-        </mesh>
-      </group>
+      {/* Baseboards + Metallic Trim */}
+      <mesh position={[3.0, 0.18, -4.42]} receiveShadow>
+        <boxGeometry args={[19.0, 0.36, 0.06]} />
+        <meshStandardMaterial color="#2b2d33" roughness={0.7} />
+      </mesh>
+      <mesh position={[3.0, 0.375, -4.415]}>
+        <boxGeometry args={[19.0, 0.03, 0.065]} />
+        <meshStandardMaterial color="#7c7c82" metalness={0.55} roughness={0.35} />
+      </mesh>
+      <mesh position={[-6.47, 0.18, 1.2]} receiveShadow>
+        <boxGeometry args={[0.06, 0.36, 11.6]} />
+        <meshStandardMaterial color="#2b2d33" roughness={0.7} />
+      </mesh>
+      <mesh position={[-6.465, 0.375, 1.2]}>
+        <boxGeometry args={[0.065, 0.03, 11.6]} />
+        <meshStandardMaterial color="#7c7c82" metalness={0.55} roughness={0.35} />
+      </mesh>
 
-      {/* Left Wall Shelf + Books + Warm Under-Shelf Glow */}
-      <group position={[-2.28, 0.94, -0.45]}>
-        <mesh castShadow receiveShadow>
-          <boxGeometry args={[0.34, 0.045, 1.45]} />
-          <meshStandardMaterial color="#272434" roughness={0.75} />
-        </mesh>
-        <mesh position={[0.14, -0.025, 0]}>
-          <boxGeometry args={[0.02, 0.015, 1.38]} />
-          <meshStandardMaterial color="#ffb870" emissive="#ffb870" emissiveIntensity={2.0} />
-        </mesh>
-        {[
-          { z: -0.42, h: 0.24, c: '#ff9ebb' },
-          { z: -0.33, h: 0.21, c: '#8fd3c1' },
-          { z: -0.25, h: 0.26, c: '#f0a35e' },
-          { z: -0.16, h: 0.22, c: '#60a5fa' },
-        ].map((book, idx) => (
-          <mesh key={idx} position={[0, book.h / 2 + 0.022, book.z]} castShadow>
-            <boxGeometry args={[0.18, book.h, 0.065]} />
-            <meshStandardMaterial color={book.c} roughness={0.7} />
-          </mesh>
-        ))}
-        <mesh position={[0, 0.08, 0.1]} castShadow>
-          <cylinderGeometry args={[0.055, 0.045, 0.1, 10]} />
-          <meshStandardMaterial color="#e9e3ef" />
-        </mesh>
-        <mesh position={[0, 0.15, 0.1]} castShadow>
-          <dodecahedronGeometry args={[0.065, 0]} />
-          <meshStandardMaterial color="#4ade80" roughness={0.8} />
-        </mesh>
-      </group>
+      {/* ======================== DUSK WINDOW & MUNTINS ======================== */}
+      {/* Dusk Skyline Plane outside window (no castShadow so directional sunbeams pass through!) */}
+      <mesh position={[-1.25, 4.55, -5.15]}>
+        <planeGeometry args={[7.2, 5.0]} />
+        <meshStandardMaterial
+          map={textures.window}
+          emissive="#ffffff"
+          emissiveMap={textures.window}
+          emissiveIntensity={0.92}
+          roughness={0.25}
+        />
+      </mesh>
 
-      {/* Left Floor Pink Beanbag & Sleeping White Cat */}
-      <group position={[-1.92, -0.58, 0.3]}>
-        <mesh scale={[1.15, 0.56, 1.15]} castShadow receiveShadow>
-          <sphereGeometry args={[0.36, 18, 14]} />
-          <meshStandardMaterial color="#d87f97" roughness={0.88} />
-        </mesh>
-        <group position={[0.02, 0.2, 0.02]}>
-          <mesh scale={[1.2, 0.72, 0.9]} castShadow>
-            <sphereGeometry args={[0.11, 12, 10]} />
-            <meshStandardMaterial color="#ede9ef" roughness={0.8} />
-          </mesh>
-          <mesh position={[0.1, 0.03, 0.04]} castShadow>
-            <sphereGeometry args={[0.065, 10, 10]} />
-            <meshStandardMaterial color="#ede9ef" roughness={0.8} />
-          </mesh>
-        </group>
-      </group>
+      {/* Window Frame & Deep Sill */}
+      <mesh position={[-1.25, 2.41, -4.44]} castShadow receiveShadow>
+        <boxGeometry args={[6.6, 0.14, 0.42]} />
+        <meshStandardMaterial color="#222328" roughness={0.55} />
+      </mesh>
+      <mesh position={[-1.25, 6.68, -4.52]} castShadow>
+        <boxGeometry args={[6.5, 0.12, 0.32]} />
+        <meshStandardMaterial color="#222328" roughness={0.55} />
+      </mesh>
+      <mesh position={[-4.42, 4.55, -4.52]} castShadow>
+        <boxGeometry args={[0.12, 4.3, 0.32]} />
+        <meshStandardMaterial color="#222328" roughness={0.55} />
+      </mesh>
+      <mesh position={[1.92, 4.55, -4.52]} castShadow>
+        <boxGeometry args={[0.12, 4.3, 0.32]} />
+        <meshStandardMaterial color="#222328" roughness={0.55} />
+      </mesh>
+      {/* Window Cross Muntins (cast window-pane shadows across desk and floor) */}
+      <mesh position={[-2.3, 4.55, -4.54]} castShadow>
+        <boxGeometry args={[0.075, 4.2, 0.08]} />
+        <meshStandardMaterial color="#202127" roughness={0.5} />
+      </mesh>
+      <mesh position={[-0.2, 4.55, -4.54]} castShadow>
+        <boxGeometry args={[0.075, 4.2, 0.08]} />
+        <meshStandardMaterial color="#202127" roughness={0.5} />
+      </mesh>
+      <mesh position={[-1.25, 4.55, -4.54]} castShadow>
+        <boxGeometry args={[6.3, 0.075, 0.08]} />
+        <meshStandardMaterial color="#202127" roughness={0.5} />
+      </mesh>
 
-      {/* Rounded Studio Desk Base with Warm Amber Perimeter LED Strip */}
-      <group position={[-0.65, 0, 0.22]}>
-        <mesh position={[0, -0.39, 0]} castShadow receiveShadow>
-          <boxGeometry args={[1.95, 0.72, 1.02]} />
-          <meshStandardMaterial color="#212230" roughness={0.85} />
+      {/* ======================== ROUNDED LED DESK ======================== */}
+      <group position={[0, 0, 0.181]}>
+        {/* Desk Charcoal Pedestal Body (height 1.50 -> y=0..1.50) */}
+        <mesh geometry={geometries.deskBody} position={[0, 0, 0]} castShadow receiveShadow>
+          <meshStandardMaterial color="#34363e" roughness={0.68} />
         </mesh>
-        <mesh position={[0, 0, 0]} castShadow receiveShadow>
-          <boxGeometry args={[2.12, 0.075, 1.14]} />
-          <meshStandardMaterial color="#181924" roughness={0.45} metalness={0.18} />
-        </mesh>
-        <mesh position={[0, -0.02, 0]}>
-          <boxGeometry args={[2.135, 0.018, 1.155]} />
+        {/* Warm Orange Under-Desk Recessed LED Strip */}
+        <mesh geometry={geometries.deskLedPerimeter} position={[0, 1.485, 0]}>
           <meshStandardMaterial
-            color="#ffb870"
-            emissive="#ffb870"
-            emissiveIntensity={1.65}
+            color="#ffb070"
+            emissive="#ffb070"
+            emissiveIntensity={2.2}
+            roughness={0.2}
           />
         </mesh>
-        <mesh position={[0, 0.041, -0.02]} receiveShadow>
-          <boxGeometry args={[1.18, 0.006, 0.62]} />
-          <meshStandardMaterial color="#12131c" roughness={0.95} />
+        {/* Dark Outer Rim */}
+        <mesh geometry={geometries.deskUnderRim} position={[0, 1.45, 0]} castShadow receiveShadow>
+          <meshStandardMaterial color="#2c2e35" roughness={0.55} />
+        </mesh>
+        {/* Matte Top Surface (top face at y = 1.59) */}
+        <mesh geometry={geometries.deskTop} position={[0, 1.5, 0]} castShadow receiveShadow>
+          <meshStandardMaterial color="#0b0c0f" roughness={0.78} />
         </mesh>
       </group>
 
-      {/* 01 PROJECTS: Straight Monitor in Front of Robot (Screen faces Robot -z, Back faces +z) */}
+      {/* Desk Mat + Mechanical Keyboard + Wireless Mouse */}
+      <mesh position={[0.25, 1.595, -0.45]} receiveShadow>
+        <boxGeometry args={[2.9, 0.012, 1.25]} />
+        <meshStandardMaterial color="#1d1e24" roughness={0.92} />
+      </mesh>
+      {/* Keyboard angled slightly toward Robot (z = -0.45) */}
+      <group position={[0.15, 1.635, -0.48]}>
+        <mesh castShadow receiveShadow>
+          <boxGeometry args={[1.65, 0.07, 0.68]} />
+          <meshStandardMaterial color="#2b2e37" roughness={0.45} />
+        </mesh>
+        {/* Dark keycaps block + Esc pink & spacebar accent */}
+        <mesh position={[0, 0.04, 0]} castShadow>
+          <boxGeometry args={[1.52, 0.032, 0.54]} />
+          <meshStandardMaterial color="#40434e" roughness={0.42} />
+        </mesh>
+        <mesh position={[-0.68, 0.06, -0.2]}>
+          <boxGeometry args={[0.1, 0.02, 0.09]} />
+          <meshStandardMaterial color="#ff9ebb" emissive="#ff9ebb" emissiveIntensity={0.4} />
+        </mesh>
+        <mesh position={[-0.04, 0.06, 0.19]}>
+          <boxGeometry args={[0.62, 0.02, 0.09]} />
+          <meshStandardMaterial color="#e5dfd6" roughness={0.4} />
+        </mesh>
+      </group>
+      {/* Mouse */}
+      <mesh position={[1.32, 1.625, -0.45]} castShadow>
+        <boxGeometry args={[0.22, 0.065, 0.38]} />
+        <meshStandardMaterial color="#262830" roughness={0.35} />
+      </mesh>
+
+      {/* ======================== MONITOR (FACING STRAIGHT AT ROBOT -Z) ======================== */}
       <group
-        position={[-0.65, 0.34, 0.24]}
-        rotation={[0, 0, 0]}
+        position={[0.195, 1.59, 0.6]}
+        rotation={[0, Math.PI, 0]}
         onClick={(e) => {
+          if (!monitorClickable) return;
           e.stopPropagation();
           onSelectHotspot('projects');
         }}
-      >
-        <mesh position={[0, -0.26, 0]} castShadow>
-          <boxGeometry args={[0.08, 0.14, 0.06]} />
-          <meshStandardMaterial color="#151722" metalness={0.5} />
-        </mesh>
-        <mesh position={[0, -0.295, 0]} receiveShadow>
-          <boxGeometry args={[0.34, 0.02, 0.18]} />
-          <meshStandardMaterial color="#191b28" metalness={0.4} />
-        </mesh>
-        <mesh castShadow>
-          <boxGeometry args={[0.94, 0.54, 0.04]} />
-          <meshStandardMaterial color="#131520" roughness={0.5} metalness={0.25} />
-        </mesh>
-        {/* Back Panel Facing Viewer ("PROJECTS") */}
-        <mesh position={[0, 0, 0.022]}>
-          <planeGeometry args={[0.88, 0.48]} />
-          <meshStandardMaterial
-            map={textures.monitorBack}
-            emissive="#ffffff"
-            emissiveMap={textures.monitorBack}
-            emissiveIntensity={0.75}
-          />
-        </mesh>
-        {/* Front Glowing Hyprland Screen Facing Robot (-z) */}
-        <mesh position={[0, 0, -0.022]} rotation={[0, Math.PI, 0]}>
-          <planeGeometry args={[0.88, 0.48]} />
-          <meshStandardMaterial
-            map={textures.monitorFront}
-            emissive="#ffffff"
-            emissiveMap={textures.monitorFront}
-            emissiveIntensity={0.85}
-          />
-        </mesh>
-      </group>
-
-      {/* Mechanical Keyboard & Mouse (between Robot and Monitor) */}
-      <group position={[-0.65, 0.055, -0.02]} rotation={[0, 0, 0]}>
-        <mesh castShadow>
-          <boxGeometry args={[0.42, 0.02, 0.16]} />
-          <meshStandardMaterial color="#272a3c" roughness={0.55} />
-        </mesh>
-        <mesh position={[0.3, 0.004, 0]} castShadow>
-          <boxGeometry args={[0.075, 0.024, 0.11]} />
-          <meshStandardMaterial color="#2c3042" roughness={0.5} />
-        </mesh>
-      </group>
-
-      {/* 03 ABOUT: Robot Seated Behind Desk Facing Monitor with B&W 0/1 Binary Portrait Face */}
-      <group
-        position={[-0.65, 0.42, -0.34]}
-        rotation={[0, 0, 0]}
-        onClick={(e) => {
+        onPointerOver={(e) => {
+          if (!monitorClickable) return;
           e.stopPropagation();
-          onSelectHotspot('about');
+          document.body.style.cursor = 'pointer';
+        }}
+        onPointerOut={() => {
+          document.body.style.cursor = 'auto';
         }}
       >
-        <mesh position={[0, -0.2, 0]} castShadow>
-          <boxGeometry args={[0.28, 0.34, 0.2]} />
-          <meshStandardMaterial color="#dcd9e2" roughness={0.55} />
+        {/* Stand Base & Neck */}
+        <mesh position={[0, 0.022, -0.05]} castShadow receiveShadow>
+          <boxGeometry args={[0.78, 0.044, 0.56]} />
+          <meshStandardMaterial color="#181920" metalness={0.45} roughness={0.45} />
         </mesh>
-        {[-0.19, 0.19].map((ax, i) => (
-          <mesh key={i} position={[ax, -0.2, 0.11]} rotation={[0.45, 0, 0]} castShadow>
-            <boxGeometry args={[0.075, 0.08, 0.26]} />
-            <meshStandardMaterial color="#2a2d3d" roughness={0.5} />
+        <mesh position={[0, 0.44, -0.18]} castShadow>
+          <boxGeometry args={[0.18, 0.84, 0.12]} />
+          <meshStandardMaterial color="#20222a" metalness={0.4} roughness={0.5} />
+        </mesh>
+
+        {/* Monitor Panel Assembly centered at y = 0.83 (world y = 2.42) */}
+        <group position={[0, 0.83, 0]}>
+          {/* Outer Chassis */}
+          <mesh castShadow receiveShadow>
+            <boxGeometry args={[2.14, 1.24, 0.085]} />
+            <meshStandardMaterial color="#1b1c22" metalness={0.3} roughness={0.42} />
           </mesh>
-        ))}
-        <mesh position={[0, 0.26, 0]} castShadow>
-          <boxGeometry args={[0.46, 0.36, 0.26]} />
-          <meshStandardMaterial color="#222536" roughness={0.5} />
-        </mesh>
-        <mesh position={[0, 0.26, 0.133]}>
-          <planeGeometry args={[0.39, 0.28]} />
-          <meshStandardMaterial
-            map={textures.robotFace}
-            emissive="#ffffff"
-            emissiveMap={textures.robotFace}
-            emissiveIntensity={0.95}
-          />
-        </mesh>
-        {[-0.12, 0.12].map((ax, idx) => (
-          <mesh key={idx} position={[ax, 0.5, 0]} rotation={[0, 0, idx === 0 ? 0.15 : -0.15]}>
-            <cylinderGeometry args={[0.008, 0.008, 0.14, 8]} />
-            <meshStandardMaterial color="#2a2d3d" metalness={0.6} />
+          {/* Warm Accent Rear Handle/Bar */}
+          <mesh position={[0, 0.25, -0.05]}>
+            <boxGeometry args={[0.62, 0.08, 0.04]} />
+            <meshStandardMaterial color="#ff9ebb" emissive="#ff9ebb" emissiveIntensity={0.45} />
           </mesh>
-        ))}
-      </group>
-
-      {/* Pink Articulated Desk Lamp (clear of monitor edge) */}
-      <group position={[-1.58, 0.04, -0.16]}>
-        <mesh position={[0, 0.015, 0]} castShadow>
-          <cylinderGeometry args={[0.09, 0.1, 0.028, 14]} />
-          <meshStandardMaterial color="#242636" />
-        </mesh>
-        <mesh position={[0.01, 0.24, 0.02]} rotation={[0, 0, -0.08]} castShadow>
-          <cylinderGeometry args={[0.014, 0.014, 0.46, 8]} />
-          <meshStandardMaterial color="#1d1f2c" metalness={0.5} />
-        </mesh>
-        <mesh position={[0.05, 0.48, 0.05]} rotation={[0, 0, 0.48]} castShadow>
-          <coneGeometry args={[0.12, 0.16, 16, 1, true]} />
-          <meshStandardMaterial color="#d96b96" side={THREE.DoubleSide} roughness={0.45} />
-        </mesh>
-        <mesh position={[0.04, 0.42, 0.05]}>
-          <sphereGeometry args={[0.032, 10, 10]} />
-          <meshStandardMaterial color="#ffd6a5" emissive="#ffc68c" emissiveIntensity={2.8} />
-        </mesh>
-      </group>
-
-      {/* Sticky Note, Notebook & Mug */}
-      <mesh position={[-1.36, 0.044, 0.24]} rotation={[-Math.PI / 2, 0, 0.2]}>
-        <planeGeometry args={[0.11, 0.11]} />
-        <meshStandardMaterial color="#f0a35e" roughness={0.85} />
-      </mesh>
-      <mesh position={[-1.34, 0.052, 0.44]} rotation={[0, 0.15, 0]} castShadow>
-        <boxGeometry args={[0.2, 0.02, 0.26]} />
-        <meshStandardMaterial color="#ebe3d9" roughness={0.85} />
-      </mesh>
-      <mesh position={[-1.12, 0.1, 0.18]} castShadow>
-        <cylinderGeometry args={[0.05, 0.045, 0.11, 14]} />
-        <meshStandardMaterial color="#e9e3ef" roughness={0.45} />
-      </mesh>
-
-      {/* 04 CONTACT: Desk Smartphone */}
-      <group
-        position={[-0.02, 0.054, 0.48]}
-        rotation={[-Math.PI / 2, 0, -0.32]}
-        onClick={(e) => {
-          e.stopPropagation();
-          onSelectHotspot('contact');
-        }}
-      >
-        <mesh castShadow>
-          <boxGeometry args={[0.15, 0.28, 0.018]} />
-          <meshStandardMaterial color="#12131c" roughness={0.35} metalness={0.5} />
-        </mesh>
-        <mesh position={[0, 0, 0.011]}>
-          <planeGeometry args={[0.132, 0.255]} />
-          <meshStandardMaterial
-            map={textures.phone}
-            emissive="#ffffff"
-            emissiveMap={textures.phone}
-            emissiveIntensity={0.85}
-          />
-        </mesh>
-      </group>
-
-      {/* 02 EXPERIENCE: Backlit Wall Pegboard with Dynamic 3D Flippable Lanyard Badges */}
-      <group
-        position={PEGBOARD_POS}
-        onClick={(e) => {
-          if (dockedSection !== 'experience') {
-            e.stopPropagation();
-            onSelectHotspot('experience');
-          }
-        }}
-      >
-        <mesh position={[0, 0, -0.022]}>
-          <planeGeometry args={[1.44, 0.74]} />
-          <meshStandardMaterial
-            color="#4a5578"
-            emissive="#6474a8"
-            emissiveIntensity={0.45}
-          />
-        </mesh>
-        <mesh castShadow>
-          <boxGeometry args={[1.38, 0.68, 0.028]} />
-          <meshStandardMaterial map={textures.pegboard} roughness={0.78} />
-        </mesh>
-
-        {badgeEntries.map((entry, idx) => (
-          <PegboardBadge3D
-            key={entry.id}
-            entry={entry}
-            index={idx}
-            total={badgeEntries.length}
-            isFocused={idx === activeBadgeIndex}
-            isFlipped={flippedBadgeId === entry.id}
-            dockedExperience={dockedSection === 'experience'}
-            onSelect={() => onSelectBadge(idx, entry.id)}
-          />
-        ))}
-      </group>
-
-      {/* Right Back: Low Cabinet + Glowing Speaker + Side Table */}
-      <group position={[1.25, -0.46, -1.25]}>
-        <mesh castShadow receiveShadow>
-          <boxGeometry args={[0.85, 0.62, 0.42]} />
-          <meshStandardMaterial color="#181b28" roughness={0.8} />
-        </mesh>
-        <group position={[-0.22, 0.44, 0]}>
-          <mesh castShadow>
-            <boxGeometry args={[0.2, 0.26, 0.18]} />
-            <meshStandardMaterial color="#141620" roughness={0.5} />
+          {/* Front Screen: local +Z -> rotated Math.PI -> faces WORLD -Z directly at Robot! */}
+          <mesh position={[0, 0, 0.046]}>
+            <planeGeometry args={[2.0, 1.12]} />
+            <meshStandardMaterial
+              map={textures.monitorFront}
+              emissive="#ffffff"
+              emissiveMap={textures.monitorFront}
+              emissiveIntensity={1.15}
+              roughness={0.22}
+            />
           </mesh>
-          <mesh position={[0, -0.02, 0.095]}>
-            <ringGeometry args={[0.045, 0.065, 24]} />
-            <meshBasicMaterial color="#ff9ebb" />
+          {/* Back Panel: local -Z -> rotated Math.PI -> faces WORLD +Z toward hero camera */}
+          <mesh position={[0, 0, -0.046]} rotation={[0, Math.PI, 0]}>
+            <planeGeometry args={[1.95, 1.05]} />
+            <meshStandardMaterial
+              map={textures.monitorBack}
+              roughness={0.55}
+              emissive="#f4d1e2"
+              emissiveMap={textures.monitorBack}
+              emissiveIntensity={0.25}
+            />
           </mesh>
         </group>
       </group>
 
-      <group position={[2.2, -0.48, -1.05]}>
-        <mesh position={[0, 0.2, 0]} castShadow>
-          <boxGeometry args={[0.72, 0.04, 0.48]} />
-          <meshStandardMaterial color="#1a1c28" />
-        </mesh>
-        <mesh position={[0, 0.24, 0]} castShadow>
-          <boxGeometry args={[0.38, 0.02, 0.26]} />
-          <meshStandardMaterial color="#12141e" />
-        </mesh>
-        <mesh position={[0, 0.36, -0.11]} rotation={[-0.25, 0, 0]} castShadow>
-          <boxGeometry args={[0.38, 0.24, 0.015]} />
-          <meshStandardMaterial color="#151824" emissive="#20253a" emissiveIntensity={0.4} />
-        </mesh>
+      {/* ======================== CHAIR & SEATED BINARY ROBOT (FACING +Z) ======================== */}
+      <group position={[0.195, 0, -1.55]}>
+        {/* Office Swivel Chair */}
+        <group position={[0, 0, -0.05]}>
+          {/* 5-star caster base */}
+          <mesh position={[0, 0.14, 0]} castShadow>
+            <cylinderGeometry args={[0.075, 0.09, 0.28, 12]} />
+            <meshStandardMaterial color="#1f2128" metalness={0.5} roughness={0.45} />
+          </mesh>
+          {[0, 1, 2, 3, 4].map((idx) => {
+            const angle = (idx * Math.PI * 2) / 5;
+            return (
+              <mesh
+                key={idx}
+                position={[Math.sin(angle) * 0.34, 0.065, Math.cos(angle) * 0.34]}
+                rotation={[0, angle, 0]}
+                castShadow
+              >
+                <boxGeometry args={[0.08, 0.07, 0.68]} />
+                <meshStandardMaterial color="#23252d" roughness={0.5} />
+              </mesh>
+            );
+          })}
+          {/* Pneumatic stem */}
+          <mesh position={[0, 0.56, 0]} castShadow>
+            <cylinderGeometry args={[0.07, 0.07, 0.72, 16]} />
+            <meshStandardMaterial color="#2d3039" metalness={0.5} roughness={0.4} />
+          </mesh>
+          {/* Chair Seat Cushion */}
+          <mesh position={[0, 0.96, 0.04]} castShadow receiveShadow>
+            <boxGeometry args={[1.22, 0.16, 1.18]} />
+            <meshStandardMaterial color="#23262e" roughness={0.8} />
+          </mesh>
+          {/* Armrests */}
+          <mesh position={[-0.66, 1.24, 0.06]} castShadow>
+            <boxGeometry args={[0.12, 0.42, 0.68]} />
+            <meshStandardMaterial color="#2c2f39" roughness={0.65} />
+          </mesh>
+          <mesh position={[0.66, 1.24, 0.06]} castShadow>
+            <boxGeometry args={[0.12, 0.42, 0.68]} />
+            <meshStandardMaterial color="#2c2f39" roughness={0.65} />
+          </mesh>
+          {/* High Chair Backrest behind robot */}
+          <mesh position={[0, 1.88, -0.58]} rotation={[-0.08, 0, 0]} castShadow receiveShadow>
+            <boxGeometry args={[1.08, 1.65, 0.14]} />
+            <meshStandardMaterial color="#262832" roughness={0.78} />
+          </mesh>
+        </group>
+
+        {/* Seated Robot facing +Z (looking straight at Monitor screen + visible to Hero Camera) */}
+        <group
+          onClick={(e) => {
+            if (!aboutClickable) return;
+            e.stopPropagation();
+            onSelectHotspot('about');
+          }}
+          onPointerOver={(e) => {
+            if (!aboutClickable) return;
+            e.stopPropagation();
+            document.body.style.cursor = 'pointer';
+          }}
+          onPointerOut={() => {
+            document.body.style.cursor = 'auto';
+          }}
+        >
+          {/* Seated Thighs / Legs */}
+          <mesh position={[-0.24, 1.13, 0.34]} castShadow>
+            <boxGeometry args={[0.3, 0.24, 0.72]} />
+            <meshStandardMaterial color="#343844" roughness={0.55} />
+          </mesh>
+          <mesh position={[0.24, 1.13, 0.34]} castShadow>
+            <boxGeometry args={[0.3, 0.24, 0.72]} />
+            <meshStandardMaterial color="#343844" roughness={0.55} />
+          </mesh>
+          <mesh position={[-0.24, 0.68, 0.62]} castShadow>
+            <boxGeometry args={[0.24, 0.74, 0.24]} />
+            <meshStandardMaterial color="#b9ae9f" roughness={0.45} />
+          </mesh>
+          <mesh position={[0.24, 0.68, 0.62]} castShadow>
+            <boxGeometry args={[0.24, 0.74, 0.24]} />
+            <meshStandardMaterial color="#b9ae9f" roughness={0.45} />
+          </mesh>
+
+          {/* Torso */}
+          <mesh position={[0, 1.72, -0.05]} castShadow receiveShadow>
+            <boxGeometry args={[0.92, 1.12, 0.56]} />
+            <meshStandardMaterial color="#cfc2b2" roughness={0.42} />
+          </mesh>
+          {/* Dark Chest Vest Plate + Subtle Heartbeat LED */}
+          <mesh position={[0, 1.76, 0.24]} castShadow>
+            <boxGeometry args={[0.72, 0.78, 0.06]} />
+            <meshStandardMaterial color="#2b2f38" roughness={0.52} />
+          </mesh>
+          <mesh ref={robotChestDotRef} position={[0, 1.9, 0.285]}>
+            <boxGeometry args={[0.14, 0.08, 0.02]} />
+            <meshStandardMaterial
+              color="#f0a35e"
+              emissive="#f0a35e"
+              emissiveIntensity={1.2}
+            />
+          </mesh>
+
+          {/* Articulated Shoulders & Arms reaching forward to the Keyboard */}
+          {[-1, 1].map((side) => (
+            <group key={side} position={[side * 0.56, 2.02, -0.02]}>
+              <mesh castShadow>
+                <sphereGeometry args={[0.16, 16, 16]} />
+                <meshStandardMaterial color="#2b2f38" roughness={0.5} />
+              </mesh>
+              <mesh position={[0, -0.24, 0.2]} rotation={[-0.7, 0, 0]} castShadow>
+                <boxGeometry args={[0.22, 0.56, 0.22]} />
+                <meshStandardMaterial color="#cfc2b2" roughness={0.42} />
+              </mesh>
+              <mesh position={[side * -0.1, -0.34, 0.64]} rotation={[-1.25, 0, 0]} castShadow>
+                <boxGeometry args={[0.2, 0.62, 0.2]} />
+                <meshStandardMaterial color="#cfc2b2" roughness={0.42} />
+              </mesh>
+            </group>
+          ))}
+
+          {/* Neck */}
+          <mesh position={[0, 2.38, -0.02]} castShadow>
+            <cylinderGeometry args={[0.14, 0.16, 0.22, 16]} />
+            <meshStandardMaterial color="#2c303a" roughness={0.5} />
+          </mesh>
+
+          {/* Head with Raghav's B&W 0/1 Binary Portrait Screen */}
+          <group ref={robotHeadRef} position={[0, 2.91, 0.04]}>
+            {/* Retro CRT Helmet Shell */}
+            <mesh castShadow receiveShadow>
+              <boxGeometry args={[1.08, 0.88, 0.68]} />
+              <meshStandardMaterial color="#d2c6b6" roughness={0.38} />
+            </mesh>
+            {/* Dark Front Bezel */}
+            <mesh position={[0, 0, 0.32]} castShadow>
+              <boxGeometry args={[0.98, 0.78, 0.06]} />
+              <meshStandardMaterial color="#101218" roughness={0.32} />
+            </mesh>
+            {/* Binary Face CRT Plane (+Z facing Monitor & Viewer) */}
+            <mesh position={[0, 0, 0.354]}>
+              <planeGeometry args={[0.9, 0.7]} />
+              <meshStandardMaterial
+                map={textures.robotFace}
+                emissive="#ffffff"
+                emissiveMap={textures.robotFace}
+                emissiveIntensity={1.15}
+                roughness={0.22}
+              />
+            </mesh>
+            {/* Ear Pods + Pink-Tipped Antenna */}
+            <mesh position={[-0.58, 0, 0]} rotation={[0, 0, Math.PI / 2]} castShadow>
+              <cylinderGeometry args={[0.15, 0.15, 0.1, 16]} />
+              <meshStandardMaterial color="#373b47" roughness={0.45} />
+            </mesh>
+            <mesh position={[0.58, 0, 0]} rotation={[0, 0, Math.PI / 2]} castShadow>
+              <cylinderGeometry args={[0.15, 0.15, 0.1, 16]} />
+              <meshStandardMaterial color="#373b47" roughness={0.45} />
+            </mesh>
+            <mesh position={[0.26, 0.54, -0.05]} castShadow>
+              <cylinderGeometry args={[0.025, 0.025, 0.24, 10]} />
+              <meshStandardMaterial color="#6e7385" metalness={0.5} />
+            </mesh>
+            <mesh position={[0.26, 0.67, -0.05]}>
+              <sphereGeometry args={[0.058, 12, 12]} />
+              <meshStandardMaterial
+                color="#ff9ebb"
+                emissive="#ff9ebb"
+                emissiveIntensity={1.6}
+              />
+            </mesh>
+          </group>
+        </group>
       </group>
 
-      {/* Interactive Hotspot Diamonds */}
+      {/* ======================== BACKLIT PEGBOARD & 3D EXPERIENCE BADGES ======================== */}
+      <group position={PEGBOARD_POS}>
+        {/* Soft Cool-White Halo Glow Panel behind Pegboard */}
+        <mesh position={[0, 0, -0.04]}>
+          <planeGeometry args={[5.28, 3.08]} />
+          <meshStandardMaterial
+            color="#dfe6ff"
+            emissive="#dfe6ff"
+            emissiveIntensity={0.45}
+            transparent
+            opacity={0.42}
+            roughness={1}
+          />
+        </mesh>
+
+        {/* Pegboard Perforated Board */}
+        <mesh castShadow receiveShadow>
+          <boxGeometry args={[4.92, 2.73, 0.08]} />
+          <meshStandardMaterial map={textures.pegboard} roughness={0.78} />
+        </mesh>
+
+        {/* Hanging 3D Lanyard Badges */}
+        {experiences.map((entry, index) => (
+          <PegboardBadge3D
+            key={entry.id}
+            entry={entry}
+            index={index}
+            total={experiences.length}
+            isFocused={index === activeBadgeIndex}
+            isFlipped={flippedBadgeId === entry.id}
+            dockedExperience={dockedSection === 'experience'}
+            onSelect={() => onSelectBadge(index, entry.id)}
+          />
+        ))}
+      </group>
+
+      {/* Minimal Phone Target Marker Stand on right side of desk (detailed phone added in next pass) */}
+      <mesh
+        position={[2.25, 1.62, 0.35]}
+        rotation={[0, 0.98, 0]}
+        castShadow
+        onClick={(e) => {
+          if (!contactClickable) return;
+          e.stopPropagation();
+          onSelectHotspot('contact');
+        }}
+        onPointerOver={(e) => {
+          if (!contactClickable) return;
+          e.stopPropagation();
+          document.body.style.cursor = 'pointer';
+        }}
+        onPointerOut={() => {
+          document.body.style.cursor = 'auto';
+        }}
+      >
+        <boxGeometry args={[0.42, 0.045, 0.78]} />
+        <meshStandardMaterial color="#181922" metalness={0.45} roughness={0.35} />
+      </mesh>
+
+      {/* Floating Hotspot Diamonds */}
       {ROOM_HOTSPOTS.map((hotspot) => (
         <HotspotMarker
           key={hotspot.section}
