@@ -1,5 +1,5 @@
+import { useLayoutEffect, useRef } from 'react';
 import { Canvas } from '@react-three/fiber';
-import { ArrowLeft, Move } from 'lucide-react';
 import * as THREE from 'three';
 import type { SectionId } from '../../types/portfolio';
 import { CameraRig } from './CameraRig';
@@ -9,14 +9,24 @@ import { DEFAULT_ROOM_CAMERA } from './hotspots';
 interface RoomSceneProps {
   dockedSection: SectionId | null;
   onSelectHotspot: (section: SectionId) => void;
-  onBackToRoom: () => void;
+  onContextLost: () => void;
 }
 
 export default function RoomScene({
   dockedSection,
   onSelectHotspot,
-  onBackToRoom,
+  onContextLost,
 }: RoomSceneProps) {
+  const unmountingRef = useRef(false);
+
+  useLayoutEffect(() => {
+    unmountingRef.current = false;
+    return () => {
+      // R3F intentionally forces context loss on unmount; ignore that intentional teardown.
+      unmountingRef.current = true;
+    };
+  }, []);
+
   return (
     <div className="fixed inset-0 z-0 overflow-hidden bg-dusk-inkDeep">
       <Canvas
@@ -26,25 +36,39 @@ export default function RoomScene({
           position: DEFAULT_ROOM_CAMERA.position,
           fov: 42,
           near: 0.1,
-          far: 40,
+          far: 32,
         }}
         gl={{
           antialias: true,
+          powerPreference: 'high-performance',
           toneMapping: THREE.ACESFilmicToneMapping,
-          toneMappingExposure: 1.1,
+          toneMappingExposure: 1.12,
+        }}
+        onCreated={({ gl }) => {
+          gl.domElement.addEventListener('webglcontextlost', (event) => {
+            event.preventDefault();
+            if (!unmountingRef.current) {
+              onContextLost();
+            }
+          });
         }}
       >
         <color attach="background" args={['#0f1220']} />
-        <fog attach="fog" args={['#141526', 6, 18]} />
+        <fog attach="fog" args={['#161528', 5.5, 16]} />
 
-        {/* Dusk Ambient + Directional Window Light + Warm Lamp Point Light */}
-        <ambientLight intensity={0.45} color="#7b82b5" />
+        {/* Cool Dusk Ambient + Twilight Hemisphere */}
+        <ambientLight intensity={0.22} color="#6f78ad" />
+        <hemisphereLight args={['#949ed6', '#261f36', 0.92]} />
+
+        {/* Dusk Sunset Window Directional Key Light */}
         <directionalLight
-          position={[-3.2, 2.4, 1.4]}
-          intensity={1.7}
+          position={[-3.2, 2.35, 1.35]}
+          intensity={1.85}
           color="#ffc9b0"
           castShadow
           shadow-mapSize={[1024, 1024]}
+          shadow-bias={-0.0005}
+          shadow-normalBias={0.02}
           shadow-camera-near={0.5}
           shadow-camera-far={12}
           shadow-camera-left={-3}
@@ -52,12 +76,23 @@ export default function RoomScene({
           shadow-camera-top={3}
           shadow-camera-bottom={-3}
         />
+
+        {/* Warm Incandescent Desk Lamp Point Light */}
         <pointLight
-          position={[1.0, 0.7, -0.25]}
-          intensity={2.6}
-          distance={5.5}
+          position={[0.98, 0.7, -0.24]}
+          intensity={2.8}
+          distance={5.2}
           decay={2}
           color="#ffc68c"
+        />
+
+        {/* Subtle Sakura-Pink Monitor CRT Fill */}
+        <pointLight
+          position={[0, 0.56, -0.05]}
+          intensity={0.75}
+          distance={2.8}
+          decay={2}
+          color="#ff9ebb"
         />
 
         <DeskObjects
@@ -66,27 +101,6 @@ export default function RoomScene({
         />
         <CameraRig dockedSection={dockedSection} />
       </Canvas>
-
-      {/* Back to Room Control (visible when zoomed onto a hotspot) */}
-      {dockedSection && (
-        <button
-          type="button"
-          onClick={onBackToRoom}
-          className="crt-hud fixed left-3 top-14 z-40 flex items-center gap-2 rounded-hud px-3.5 py-2 font-mono text-[11px] uppercase tracking-[0.12em] text-dusk-text shadow-hud transition hover:border-dusk-pink/60 hover:text-dusk-pink sm:left-4 sm:top-16"
-        >
-          <ArrowLeft className="h-3.5 w-3.5 text-dusk-pink" />
-          <span>Back to the room</span>
-        </button>
-      )}
-
-      {/* Room Explore Hint (visible when undocked) */}
-      {!dockedSection && (
-        <div className="crt-hud pointer-events-none fixed bottom-20 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2 rounded-hud px-3.5 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-dusk-muted shadow-hud">
-          <Move className="h-3 w-3 text-dusk-pink" />
-          <span>Drag to look around · Click glowing markers</span>
-        </div>
-      )}
     </div>
   );
 }
-

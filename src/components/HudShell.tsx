@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { motion } from 'framer-motion';
-import { ArrowUpRight, Box, GitBranch, Layers, MapPin, Volume2, VolumeX } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, Box, GitBranch, Layers, MapPin, Move, Volume2, VolumeX } from 'lucide-react';
 import { useIstClock } from '../hooks/useIstClock';
 import { NAV_SECTIONS, type SectionId, type ViewMode } from '../types/portfolio';
 
@@ -10,6 +10,9 @@ interface HudShellProps {
   viewMode: ViewMode;
   onToggleViewMode: () => void;
   canUse3d?: boolean;
+  showBackToRoom?: boolean;
+  onBackToRoom?: () => void;
+  showExploreHint?: boolean;
   soundEnabled: boolean;
   onToggleSound: () => void;
   children: ReactNode;
@@ -28,6 +31,9 @@ export function HudShell({
   viewMode,
   onToggleViewMode,
   canUse3d = true,
+  showBackToRoom = false,
+  onBackToRoom,
+  showExploreHint = false,
   soundEnabled,
   onToggleSound,
   children,
@@ -35,7 +41,7 @@ export function HudShell({
   const { dateLabel, timeLabel } = useIstClock();
 
   return (
-    <div className="relative flex min-h-screen flex-col justify-between overflow-x-hidden">
+    <div className="pointer-events-none relative flex min-h-screen flex-col justify-between overflow-x-hidden">
       {/* Persistent Top HUD */}
       <motion.header
         initial={{ opacity: 0, y: -10 }}
@@ -156,9 +162,29 @@ export function HudShell({
         </div>
       </motion.header>
 
+      {/* Back to Room Control (3D Docked) */}
+      {showBackToRoom && onBackToRoom && (
+        <button
+          type="button"
+          onClick={onBackToRoom}
+          className="crt-hud pointer-events-auto fixed left-3 top-14 z-40 flex items-center gap-2 rounded-hud px-3.5 py-2 font-mono text-[11px] uppercase tracking-[0.12em] text-dusk-text shadow-hud transition hover:border-dusk-pink/60 hover:text-dusk-pink sm:left-4 sm:top-[4.25rem]"
+        >
+          <ArrowLeft className="h-3.5 w-3.5 text-dusk-pink" />
+          <span>Back to the room</span>
+        </button>
+      )}
+
+      {/* Room Explore Hint (3D Undocked) */}
+      {showExploreHint && (
+        <div className="crt-hud pointer-events-none fixed bottom-20 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-hud px-3.5 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-dusk-muted shadow-hud">
+          <Move className="h-3 w-3 text-dusk-pink" />
+          <span>Drag to look around · Click glowing markers</span>
+        </div>
+      )}
+
       {/* Main Content Stage */}
       <main className="pointer-events-none mx-auto flex w-full max-w-5xl flex-1 items-center justify-center px-3.5 pb-[calc(5.5rem+env(safe-area-inset-bottom))] pt-16 sm:px-6 sm:pb-28 sm:pt-24">
-        <div className="pointer-events-auto flex w-full justify-center">{children}</div>
+        {children}
       </main>
 
       {/* Persistent Bottom HUD Dock */}

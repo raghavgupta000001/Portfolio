@@ -54,14 +54,16 @@ export function CameraRig({ dockedSection }: CameraRigProps) {
       makeDefault
       enablePan={false}
       enableDamping
-      dampingFactor={0.07}
+      dampingFactor={0.065}
+      rotateSpeed={0.72}
+      zoomSpeed={0.75}
       enabled={dockedSection === null}
-      minDistance={1.6}
-      maxDistance={4.8}
-      minPolarAngle={Math.PI * 0.18}
-      maxPolarAngle={Math.PI * 0.48}
-      minAzimuthAngle={-Math.PI * 0.36}
-      maxAzimuthAngle={Math.PI * 0.42}
+      minDistance={1.75}
+      maxDistance={4.25}
+      minPolarAngle={Math.PI * 0.2}
+      maxPolarAngle={Math.PI * 0.45}
+      minAzimuthAngle={-Math.PI * 0.24}
+      maxAzimuthAngle={Math.PI * 0.36}
       onStart={() => {
         isLerping.current = false;
       }}

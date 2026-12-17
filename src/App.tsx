@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { AnimatePresence, motion, MotionConfig } from 'framer-motion';
 import { AboutView } from './components/about/AboutView';
 import { BootLoader } from './components/BootLoader';
@@ -6,6 +6,7 @@ import { ContactView } from './components/contact/ContactView';
 import { ExperienceView } from './components/experience/ExperienceView';
 import { HudShell } from './components/HudShell';
 import { ProjectsView } from './components/projects/ProjectsView';
+import { RoomErrorBoundary } from './components/room3d/RoomErrorBoundary';
 import { useDeskAudio } from './hooks/useDeskAudio';
 import { NAV_SECTIONS, type SectionId, type ViewMode } from './types/portfolio';
 import { readSessionFlag, SESSION_KEYS, writeSessionFlag } from './utils/session';
@@ -14,7 +15,9 @@ import { isSmallViewport, supportsWebGL } from './utils/webgl';
 const RoomScene = lazy(() => import('./components/room3d/RoomScene'));
 
 export default function App() {
-  const canUse3d = useMemo(() => supportsWebGL() && !isSmallViewport(), []);
+  const [webglReady, setWebglReady] = useState<boolean>(() => supportsWebGL());
+  const [smallViewport, setSmallViewport] = useState<boolean>(() => isSmallViewport());
+  const canUse3d = webglReady && !smallViewport;
 
   const [booted, setBooted] = useState<boolean>(() =>
     readSessionFlag(SESSION_KEYS.booted)
@@ -23,6 +26,26 @@ export default function App() {
   const [dockedSection, setDockedSection] = useState<SectionId | null>(null);
   const [viewMode, setViewMode] = useState<ViewMode>(() => (canUse3d ? '3d' : 'flat'));
   const { soundEnabled, enableWithSound, enterMuted, toggleSound, playClick } = useDeskAudio();
+
+  const fallbackToFlat = useCallback(() => {
+    setWebglReady(false);
+    setDockedSection(null);
+    setViewMode('flat');
+  }, []);
+
+  useEffect(() => {
+    const handleResize = () => {
+      const nextSmall = isSmallViewport();
+      setSmallViewport(nextSmall);
+      if (nextSmall) {
+        setDockedSection(null);
+        setViewMode('flat');
+      }
+    };
+
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
 
   const completeBoot = useCallback(
     (withSound: boolean) => {
@@ -110,19 +133,21 @@ export default function App() {
       </AnimatePresence>
 
       {viewMode === '3d' && canUse3d && (
-        <Suspense
-          fallback={
-            <div className="fixed inset-0 z-0 flex items-center justify-center bg-dusk-inkDeep font-mono text-xs uppercase tracking-[0.16em] text-dusk-muted">
-              initializing 3d desk...
-            </div>
-          }
-        >
-          <RoomScene
-            dockedSection={dockedSection}
-            onSelectHotspot={handleSelectSection}
-            onBackToRoom={handleBackToRoom}
-          />
-        </Suspense>
+        <RoomErrorBoundary onFallbackToFlat={fallbackToFlat}>
+          <Suspense
+            fallback={
+              <div className="fixed inset-0 z-0 flex items-center justify-center bg-dusk-inkDeep font-mono text-xs uppercase tracking-[0.16em] text-dusk-muted">
+                initializing 3d desk...
+              </div>
+            }
+          >
+            <RoomScene
+              dockedSection={dockedSection}
+              onSelectHotspot={handleSelectSection}
+              onContextLost={fallbackToFlat}
+            />
+          </Suspense>
+        </RoomErrorBoundary>
       )}
 
       <HudShell
@@ -131,6 +156,9 @@ export default function App() {
         viewMode={viewMode}
         onToggleViewMode={handleToggleViewMode}
         canUse3d={canUse3d}
+        showBackToRoom={viewMode === '3d' && dockedSection !== null}
+        onBackToRoom={handleBackToRoom}
+        showExploreHint={booted && viewMode === '3d' && dockedSection === null}
         soundEnabled={soundEnabled}
         onToggleSound={toggleSound}
       >
@@ -141,8 +169,12 @@ export default function App() {
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -6 }}
-              transition={{ duration: 0.22, ease: 'easeOut' }}
-              className="relative z-10 flex w-full justify-center"
+              transition={{
+                duration: 0.22,
+                delay: viewMode === '3d' ? 0.14 : 0,
+                ease: 'easeOut',
+              }}
+              className="pointer-events-auto relative z-10 flex w-full justify-center"
             >
               {visibleSection === 'projects' && (
                 <ProjectsView onInteract={() => playClick('soft')} />

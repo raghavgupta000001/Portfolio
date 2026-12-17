@@ -172,6 +172,17 @@ export function DeskObjects({ dockedSection, onSelectHotspot }: DeskObjectsProps
           <boxGeometry args={[0.07, 0.24, 0.16]} />
           <meshStandardMaterial color="#f0a35e" roughness={0.7} />
         </mesh>
+        {/* Warm shelf string-light bulbs */}
+        {[-0.75, -0.38, 0, 0.38, 0.75].map((bx, idx) => (
+          <mesh key={idx} position={[bx, -0.05, 0.12]}>
+            <sphereGeometry args={[0.018, 8, 8]} />
+            <meshStandardMaterial
+              color="#ffcf96"
+              emissive="#ffae52"
+              emissiveIntensity={2.1}
+            />
+          </mesh>
+        ))}
       </group>
 
       {/* Developer Desk Tabletop & Legs */}
