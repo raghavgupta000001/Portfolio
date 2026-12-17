@@ -1,6 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
-import { Terminal, Volume2, VolumeX } from 'lucide-react';
 
 interface BootLoaderProps {
   onEnterWithSound: () => void;
@@ -9,17 +8,54 @@ interface BootLoaderProps {
 
 interface TelemetryLine {
   threshold: number;
-  label: string;
-  detail: string;
+  text: string;
 }
 
 const TELEMETRY_LINES: TelemetryLine[] = [
-  { threshold: 12, label: 'runtime', detail: 'mounting raghavgupta.tech · static /dist' },
-  { threshold: 34, label: 'theme', detail: 'loading dusk-crt palette (#0f1220 / #ff9ebb)' },
-  { threshold: 58, label: 'locale', detail: 'syncing clock · kota, india (asia/kolkata)' },
-  { threshold: 80, label: 'audio', detail: 'priming web-audio synth · lo-fi hum + key click' },
-  { threshold: 100, label: 'ready', detail: 'workspace ./desk online · awaiting input' },
+  { threshold: 10, text: 'dataset: the room, the city, his desk (14 shards)' },
+  { threshold: 25, text: 'epoch 1/6 loss 1.541 acc 0.59 val ✓' },
+  { threshold: 42, text: 'epoch 2/6 loss 0.896 acc 0.74 val ✓' },
+  { threshold: 58, text: 'epoch 3/6 loss 0.532 acc 0.83 val ✓' },
+  { threshold: 74, text: 'epoch 4/6 loss 0.348 acc 0.89 val ✓' },
+  { threshold: 88, text: 'epoch 5/6 loss 0.243 acc 0.92 val ✓' },
+  { threshold: 100, text: 'epoch 6/6 loss 0.174 acc 0.94 val ✓' },
 ];
+
+const CURVE_POINTS: Array<[number, number]> = [
+  [0, 12],
+  [56, 28],
+  [118, 42],
+  [185, 55],
+  [255, 62],
+  [340, 68],
+  [445, 74],
+  [560, 77],
+];
+
+function sampleCurvePoints(progress: number): { polyline: string; tip: [number, number] } {
+  const maxX = (Math.max(4, progress) / 100) * 560;
+  const pts: Array<[number, number]> = [];
+
+  for (let i = 0; i < CURVE_POINTS.length; i += 1) {
+    const [x, y] = CURVE_POINTS[i];
+    if (x <= maxX) {
+      pts.push([x, y]);
+    } else {
+      const prev = CURVE_POINTS[Math.max(0, i - 1)];
+      const span = Math.max(1, x - prev[0]);
+      const t = (maxX - prev[0]) / span;
+      const interpY = prev[1] + (y - prev[1]) * t;
+      pts.push([maxX, interpY]);
+      break;
+    }
+  }
+
+  const tip = pts[pts.length - 1] ?? [0, 12];
+  return {
+    polyline: pts.map(([px, py]) => `${px.toFixed(1)},${py.toFixed(1)}`).join(' '),
+    tip,
+  };
+}
 
 export function BootLoader({ onEnterWithSound, onEnterWithout }: BootLoaderProps) {
   const prefersReducedMotion = useReducedMotion();
@@ -32,13 +68,13 @@ export function BootLoader({ onEnterWithSound, onEnterWithout }: BootLoaderProps
     }
 
     const start = performance.now();
-    const duration = 1450;
+    const duration = 1550;
     let rafId = 0;
 
     const tick = (now: number) => {
       const elapsed = now - start;
       const ratio = Math.min(1, elapsed / duration);
-      const eased = 1 - Math.pow(1 - ratio, 2.1);
+      const eased = 1 - Math.pow(1 - ratio, 2);
       setProgress(Math.round(eased * 100));
 
       if (ratio < 1) {
@@ -51,131 +87,141 @@ export function BootLoader({ onEnterWithSound, onEnterWithout }: BootLoaderProps
   }, [prefersReducedMotion]);
 
   const isComplete = progress >= 100;
+  const { polyline, tip } = useMemo(() => sampleCurvePoints(progress), [progress]);
+  const currentLoss = (1.54 - (progress / 100) * 1.366).toFixed(3);
+  const currentStep = Math.round((progress / 100) * 6000);
 
   return (
     <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0, scale: 1.015 }}
-      transition={{ duration: 0.32, ease: 'easeInOut' }}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-dusk-inkDeep px-3 py-6 sm:p-6"
+      initial={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.35, ease: 'easeInOut' }}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0b0e17] px-6 py-8"
       style={{
         backgroundImage:
-          'radial-gradient(circle at 50% 45%, rgba(255, 158, 187, 0.09), rgba(0, 0, 0, 0.62) 70%)',
+          'radial-gradient(circle at 50% 45%, rgba(0, 0, 0, 0) 40%, rgba(0, 0, 0, 0.55) 100%)',
       }}
     >
-      <motion.div
-        initial={{ opacity: 0, y: 14, scale: 0.985 }}
-        animate={{ opacity: 1, y: 0, scale: 1 }}
-        transition={{ duration: 0.32, ease: 'easeOut' }}
-        className="os-window-active w-full max-w-xl overflow-hidden rounded-os shadow-os"
-      >
-        {/* Titlebar */}
-        <div className="flex h-9 items-center justify-between border-b border-black/40 bg-dusk-titlebar px-3.5">
-          <div className="flex items-center gap-2 font-mono text-[11px] tracking-[0.06em] text-dusk-inkText">
-            <Terminal className="h-3.5 w-3.5 text-dusk-pink" />
-            <span>boot://raghavgupta.tech</span>
-          </div>
-          <div className="flex items-center gap-1.5" aria-hidden="true">
-            <span className="h-2.5 w-2.5 rounded-full bg-[#3b3b50]" />
-            <span className="h-2.5 w-2.5 rounded-full bg-[#3b3b50]" />
-            <span className="h-2.5 w-2.5 rounded-full bg-dusk-pink/80" />
+      {/* Subtle full-screen CRT scanline overlay */}
+      <div className="crt-scanlines pointer-events-none fixed inset-0" aria-hidden="true" />
+
+      <div className="relative z-10 flex w-full max-w-[560px] flex-col gap-4 font-mono text-[12px] sm:text-[13px]">
+        {/* Command Prompt */}
+        <div className="text-dusk-text">
+          <span className="mr-2 text-dusk-dim">$</span>
+          <span>./boot --user </span>
+          <span className="text-dusk-pink">raghav</span>
+          <span> --env ./desk</span>
+        </div>
+
+        {/* Loss Curve Chart */}
+        <div className="space-y-1.5">
+          <svg
+            viewBox="0 0 560 90"
+            className="h-[84px] w-full overflow-visible"
+            aria-hidden="true"
+          >
+            {[22, 45, 68].map((y) => (
+              <line
+                key={y}
+                x1="0"
+                y1={y}
+                x2="560"
+                y2={y}
+                stroke="rgba(255,255,255,0.06)"
+                strokeWidth="1"
+              />
+            ))}
+            <polyline
+              fill="none"
+              stroke="#ff9ebb"
+              strokeWidth="1.75"
+              points={polyline}
+              style={{ filter: 'drop-shadow(0 0 5px rgba(255, 158, 187, 0.65))' }}
+            />
+            <circle cx={tip[0]} cy={tip[1]} r="2.8" fill="#ffffff" />
+          </svg>
+
+          <div className="flex items-center justify-between text-[11px] text-dusk-dim">
+            <span>loss</span>
+            <span className="tabular-nums text-dusk-inkText">{currentLoss}</span>
           </div>
         </div>
 
-        {/* Terminal Body */}
-        <div className="bg-dusk-terminal/95 p-4 sm:p-7">
-          <div className="flex items-center justify-between gap-3 font-mono text-[11px] sm:text-sm">
-            <div className="flex min-w-0 items-center gap-1.5 truncate text-dusk-text">
-              <span className="text-dusk-pink">$</span>
-              <span className="truncate">./boot --user raghav --env ./desk</span>
-              {!isComplete && (
-                <motion.span
-                  aria-hidden="true"
-                  animate={{ opacity: [1, 0, 1] }}
-                  transition={{ duration: 0.8, repeat: Infinity, ease: 'linear' }}
-                  className="inline-block h-3.5 w-1.5 shrink-0 bg-dusk-pink"
-                />
-              )}
-            </div>
-            <span className="shrink-0 font-bold tabular-nums text-dusk-amber">
-              {String(progress).padStart(3, '0')}%
-            </span>
-          </div>
+        {/* Telemetry Log Lines */}
+        <ol className="space-y-1 text-[11px] leading-relaxed sm:text-[12px]">
+          {TELEMETRY_LINES.map((line, idx) => {
+            const visible = progress >= line.threshold;
+            const isLast = idx === TELEMETRY_LINES.length - 1;
+            if (!visible && idx > 0) return null;
 
-          {/* Progress Bar */}
-          <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+            return (
+              <li
+                key={line.text}
+                className={`flex items-center gap-3 ${
+                  visible ? 'opacity-100' : 'opacity-40'
+                }`}
+              >
+                <span className="shrink-0 text-[#39ff88]">[ OK ]</span>
+                <span className="text-[#c9c3d6]">
+                  {line.text}
+                  {isLast && isComplete && (
+                    <motion.span
+                      aria-hidden="true"
+                      animate={{ opacity: [1, 0, 1] }}
+                      transition={{ duration: 0.85, repeat: Infinity }}
+                      className="ml-1.5 inline-block h-[1.05em] w-[0.55em] translate-y-[2px] bg-dusk-pink"
+                    />
+                  )}
+                </span>
+              </li>
+            );
+          })}
+        </ol>
+
+        {/* Step Counter */}
+        <div className="text-[11px] tabular-nums text-dusk-dim">
+          step {currentStep}/6000 · {isComplete ? '0.0k tok/s · gpu 0%' : '12.4k tok/s · gpu 94%'}
+        </div>
+
+        {/* Status + Segmented Progress Bar */}
+        <div className="space-y-2">
+          <div className="flex items-center justify-between text-[11px] uppercase tracking-[0.16em]">
+            <span className="text-dusk-pink">{isComplete ? 'converged' : 'booting'}</span>
+            <span className="tabular-nums text-dusk-inkText">{progress}%</span>
+          </div>
+          <div className="segmented-bar-mask h-2 w-full bg-white/10">
             <div
-              className="h-full rounded-full bg-gradient-to-r from-dusk-pink via-dusk-amber to-dusk-teal transition-[width] duration-75"
-              style={{ width: `${progress}%` }}
+              className="h-full bg-dusk-pink transition-[width] duration-75"
+              style={{
+                width: `${progress}%`,
+                boxShadow: '0 0 12px rgba(255, 158, 187, 0.8)',
+              }}
             />
           </div>
-
-          {/* Live Telemetry */}
-          <ul className="mt-5 space-y-2 font-mono text-[11px] leading-relaxed sm:text-xs">
-            {TELEMETRY_LINES.map((line) => {
-              const visible = progress >= line.threshold;
-              return (
-                <motion.li
-                  key={line.label}
-                  initial={false}
-                  animate={{
-                    opacity: visible ? 1 : 0.22,
-                    x: visible ? 0 : -4,
-                  }}
-                  transition={{ duration: 0.18, ease: 'easeOut' }}
-                  className="flex items-start gap-2 sm:gap-2.5"
-                >
-                  <span
-                    className={
-                      visible ? 'shrink-0 text-[#39ff88]' : 'shrink-0 text-dusk-dim'
-                    }
-                  >
-                    {visible ? '[ OK ]' : '[ .. ]'}
-                  </span>
-                  <span className="text-dusk-muted">
-                    <span className="text-dusk-inkText">{line.label}:</span> {line.detail}
-                  </span>
-                </motion.li>
-              );
-            })}
-          </ul>
-
-          {/* Entry Actions */}
-          <motion.div
-            initial={false}
-            animate={{ opacity: isComplete ? 1 : 0.55, y: isComplete ? 0 : 3 }}
-            transition={{ duration: 0.24, ease: 'easeOut' }}
-            className="mt-6 flex flex-col gap-3 sm:mt-7 sm:flex-row sm:items-center sm:justify-between"
-          >
-            <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-dusk-dim sm:text-[11px]">
-              {isComplete ? 'audio optional · web audio api' : 'initializing desk session...'}
-            </p>
-
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-2.5">
-              <button
-                type="button"
-                disabled={!isComplete}
-                onClick={onEnterWithSound}
-                className="crt-pill flex min-h-[42px] w-full items-center justify-center gap-2 rounded-hud px-4 py-2.5 font-mono text-xs font-bold uppercase tracking-[0.08em] text-dusk-pinkInk shadow-pill transition hover:brightness-105 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40 sm:w-auto"
-              >
-                <Volume2 className="h-3.5 w-3.5" />
-                <span>Enter with sound</span>
-              </button>
-
-              <button
-                type="button"
-                disabled={!isComplete}
-                onClick={onEnterWithout}
-                className="crt-hud flex min-h-[42px] w-full items-center justify-center gap-2 rounded-hud px-4 py-2.5 font-mono text-xs uppercase tracking-[0.08em] text-dusk-muted shadow-hud transition hover:border-dusk-pink/50 hover:text-dusk-text active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40 sm:w-auto"
-              >
-                <VolumeX className="h-3.5 w-3.5" />
-                <span>Enter without</span>
-              </button>
-            </div>
-          </motion.div>
         </div>
-      </motion.div>
+
+        {/* Entry Buttons */}
+        <div className="mt-2 flex flex-col gap-2.5 sm:flex-row">
+          <button
+            type="button"
+            disabled={!isComplete}
+            onClick={onEnterWithSound}
+            className="flex min-h-[42px] flex-1 items-center justify-center rounded-[12px] bg-dusk-pink px-5 py-2.5 font-mono text-xs font-bold uppercase tracking-[0.1em] text-dusk-screenInk transition hover:brightness-105 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-35"
+          >
+            Enter with sound
+          </button>
+
+          <button
+            type="button"
+            disabled={!isComplete}
+            onClick={onEnterWithout}
+            className="flex min-h-[42px] flex-1 items-center justify-center rounded-[12px] border border-dusk-pink/35 bg-transparent px-5 py-2.5 font-mono text-xs uppercase tracking-[0.1em] text-dusk-text transition hover:border-dusk-pink/70 hover:bg-dusk-pink/10 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-35"
+          >
+            Enter without
+          </button>
+        </div>
+      </div>
     </motion.div>
   );
 }

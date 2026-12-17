@@ -4,6 +4,9 @@
 @import '@fontsource/space-grotesk/700.css';
 @import '@fontsource/space-mono/400.css';
 @import '@fontsource/space-mono/700.css';
+@import '@fontsource/doto/400.css';
+@import '@fontsource/doto/700.css';
+@import '@fontsource/doto/800.css';
 
 @tailwind base;
 @tailwind components;
@@ -13,7 +16,7 @@
   --ink: #0f1220;
   --ink-deep: #0b0e17;
   --screen: #ff9ebb;
-  --screen-ink: #17121c;
+  --screen-ink: #1b1f33;
   --amber: #f0a35e;
   --teal: #8fd3c1;
   --text: #f4e7e2;
@@ -40,8 +43,8 @@
     font-family: 'Space Grotesk', system-ui, sans-serif;
     background-color: var(--ink);
     background-image:
-      radial-gradient(65% 75% at 85% 12%, rgba(255, 158, 187, 0.14), transparent 60%),
-      radial-gradient(55% 65% at 10% 95%, rgba(240, 163, 94, 0.11), transparent 65%),
+      radial-gradient(65% 75% at 85% 12%, rgba(255, 158, 187, 0.12), transparent 60%),
+      radial-gradient(55% 65% at 10% 95%, rgba(240, 163, 94, 0.09), transparent 65%),
       linear-gradient(160deg, #131628 0%, #0f1220 55%, #0b0e17 100%);
     background-attachment: fixed;
     color: var(--text);
@@ -62,6 +65,15 @@
       radial-gradient(ellipse at 50% 35%, #ffb3cb, #ff9ebb 72%);
   }
 
+  .crt-scanlines {
+    background-image: var(--scan);
+  }
+
+  .segmented-bar-mask {
+    -webkit-mask-image: repeating-linear-gradient(90deg, #000 0 10px, transparent 10px 13px);
+    mask-image: repeating-linear-gradient(90deg, #000 0 10px, transparent 10px 13px);
+  }
+
   .os-window {
     background: #1a1a26;
     border: 1.5px solid #2b2b3c;
@@ -74,5 +86,10 @@
       linear-gradient(135deg, #ff9ebb, #f0a35e, #8fd3c1) border-box;
     border: 1.5px solid transparent;
   }
-}
 
+  .pegboard-bg {
+    background-color: #161826;
+    background-image: radial-gradient(rgba(255, 255, 255, 0.12) 1.5px, transparent 1.7px);
+    background-size: 16px 16px;
+  }
+}
