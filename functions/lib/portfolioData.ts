@@ -124,12 +124,19 @@ export async function fetchPortfolioFromD1(db: D1Database): Promise<PortfolioPay
   return { projects, experience, profile };
 }
 
-export function jsonResponse(data: unknown, status = 200): Response {
+export function jsonResponse(
+  data: unknown,
+  status = 200,
+  extraHeaders: Record<string, string> = {}
+): Response {
   return new Response(JSON.stringify(data), {
     status,
     headers: {
       'content-type': 'application/json; charset=utf-8',
-      'cache-control': 'no-store',
+      'cache-control': 'no-store, no-cache, must-revalidate',
+      pragma: 'no-cache',
+      expires: '0',
+      ...extraHeaders,
     },
   });
 }

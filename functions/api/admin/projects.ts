@@ -42,7 +42,13 @@ function validateProjectPayload(body: ProjectInput) {
     typeof body.sortOrder === 'number' && Number.isFinite(body.sortOrder)
       ? Math.trunc(body.sortOrder)
       : 0;
-  const isPublished = body.isPublished === false || body.isPublished === 0 ? 0 : 1;
+  const isPublished =
+    body.isPublished === false ||
+    body.isPublished === 0 ||
+    body.isPublished === 'false' ||
+    body.isPublished === '0'
+      ? 0
+      : 1;
   const dependencies = normalizeDependencies(body.dependencies);
 
   if (!slug || !title || !tagline || !githubUrl) {
@@ -94,19 +100,24 @@ function mapProjectRow(row: ProjectRow) {
 }
 
 export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
-  const denied = await requireAdmin(request, env);
-  if (denied) return denied;
-  if (!env.DB) return jsonResponse({ error: 'D1 database binding missing.' }, 503);
+  try {
+    const denied = await requireAdmin(request, env);
+    if (denied) return denied;
+    if (!env.DB) return jsonResponse({ error: 'D1 database binding missing.' }, 503);
 
-  const result = await env.DB.prepare(
-    `SELECT id, slug, title, tagline, why_built, what_it_does, how_built, decisions,
-            dependencies_json, github_url, demo_video_url, sort_order, is_published
-     FROM projects
-     ORDER BY sort_order ASC, id ASC`
-  ).all();
+    const result = await env.DB.prepare(
+      `SELECT id, slug, title, tagline, why_built, what_it_does, how_built, decisions,
+              dependencies_json, github_url, demo_video_url, sort_order, is_published
+       FROM projects
+       ORDER BY sort_order ASC, id ASC`
+    ).all();
 
-  const projects = (result.results as unknown as ProjectRow[]).map(mapProjectRow);
-  return jsonResponse({ projects }, 200);
+    const projects = (result.results as unknown as ProjectRow[]).map(mapProjectRow);
+    return jsonResponse({ projects }, 200);
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Failed to load projects.';
+    return jsonResponse({ error: message }, 500);
+  }
 };
 
 export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
@@ -225,34 +236,39 @@ export const onRequestPut: PagesFunction<Env> = async ({ request, env }) => {
 };
 
 export const onRequestDelete: PagesFunction<Env> = async ({ request, env }) => {
-  const denied = await requireAdmin(request, env);
-  if (denied) return denied;
-  if (!env.DB) return jsonResponse({ error: 'D1 database binding missing.' }, 503);
+  try {
+    const denied = await requireAdmin(request, env);
+    if (denied) return denied;
+    if (!env.DB) return jsonResponse({ error: 'D1 database binding missing.' }, 503);
 
-  const url = new URL(request.url);
-  let idParam = url.searchParams.get('id');
-  if (!idParam) {
-    try {
-      const body = (await request.json()) as { id?: unknown };
-      if (body.id !== undefined) idParam = String(body.id);
-    } catch {
-      // Ignore empty body
+    const url = new URL(request.url);
+    let idParam = url.searchParams.get('id');
+    if (!idParam) {
+      try {
+        const body = (await request.json()) as { id?: unknown };
+        if (body.id !== undefined) idParam = String(body.id);
+      } catch {
+        // Ignore empty body
+      }
     }
+
+    const id = Number(idParam);
+    if (!Number.isFinite(id) || id <= 0) {
+      return jsonResponse({ error: 'Valid project id is required.' }, 400);
+    }
+
+    const result = await env.DB.prepare('DELETE FROM projects WHERE id = ?')
+      .bind(Math.trunc(id))
+      .run();
+
+    if ((result.meta?.changes ?? 0) === 0) {
+      return jsonResponse({ error: 'Project not found.' }, 404);
+    }
+
+    return jsonResponse({ deleted: true, id: Math.trunc(id) }, 200);
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Failed to delete project.';
+    return jsonResponse({ error: message }, 500);
   }
-
-  const id = Number(idParam);
-  if (!Number.isFinite(id) || id <= 0) {
-    return jsonResponse({ error: 'Valid project id is required.' }, 400);
-  }
-
-  const result = await env.DB.prepare('DELETE FROM projects WHERE id = ?')
-    .bind(Math.trunc(id))
-    .run();
-
-  if ((result.meta?.changes ?? 0) === 0) {
-    return jsonResponse({ error: 'Project not found.' }, 404);
-  }
-
-  return jsonResponse({ deleted: true, id: Math.trunc(id) }, 200);
 };
 
