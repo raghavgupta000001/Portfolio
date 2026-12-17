@@ -7,10 +7,12 @@ import type { SectionId } from '../../types/portfolio';
 import {
   createBadgeBackTexture,
   createBadgeTexture,
+  createDeskGlowSkirtTexture,
   createDuskWindowTexture,
   createHerringboneFloorTexture,
   createMonitorBackTexture,
   createPaneledWallTexture,
+  createPegboardHaloTexture,
   createPegboardTexture,
   createPhoneTexture,
   createPosterTexture,
@@ -72,6 +74,60 @@ function createRoundedDeskGeometry(
   const shape = createRoundedRectShape(width, depth, radius);
   const geo = new THREE.ExtrudeGeometry(shape, {
     depth: thickness,
+    bevelEnabled: false,
+    curveSegments: 16,
+  });
+  geo.rotateX(-Math.PI / 2);
+  return geo;
+}
+
+function createRectFrameGeometry(
+  outerW: number,
+  outerH: number,
+  innerW: number,
+  innerH: number,
+  depth: number
+) {
+  const hw = outerW / 2;
+  const hh = outerH / 2;
+  const iw = innerW / 2;
+  const ih = innerH / 2;
+
+  const shape = new THREE.Shape();
+  shape.moveTo(-hw, -hh);
+  shape.lineTo(hw, -hh);
+  shape.lineTo(hw, hh);
+  shape.lineTo(-hw, hh);
+  shape.closePath();
+
+  const hole = new THREE.Path();
+  hole.moveTo(-iw, -ih);
+  hole.lineTo(iw, -ih);
+  hole.lineTo(iw, ih);
+  hole.lineTo(-iw, ih);
+  hole.closePath();
+  shape.holes.push(hole);
+
+  return new THREE.ExtrudeGeometry(shape, {
+    depth,
+    bevelEnabled: false,
+  });
+}
+
+function createRoundedRingSkirtGeometry(
+  outerW: number,
+  outerD: number,
+  outerR: number,
+  innerW: number,
+  innerD: number,
+  innerR: number,
+  height: number
+) {
+  const shape = createRoundedRectShape(outerW, outerD, outerR);
+  const hole = createRoundedRectShape(innerW, innerD, innerR);
+  shape.holes.push(hole);
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth: height,
     bevelEnabled: false,
     curveSegments: 16,
   });
@@ -175,7 +231,11 @@ function PegboardBadge3D({
 }) {
   const palette = BADGE_PALETTE[index % BADGE_PALETTE.length];
   const localX = getPegboardBadgeLocalX(index, total);
+  const hangGroupRef = useRef<THREE.Group | null>(null);
   const cardGroupRef = useRef<THREE.Group | null>(null);
+  const frontMatRef = useRef<THREE.MeshStandardMaterial | null>(null);
+  const backMatRef = useRef<THREE.MeshStandardMaterial | null>(null);
+  const pullRef = useRef(0);
   const [hovered, setHovered] = useState(false);
 
   const { frontTex, backTex } = useMemo(() => {
@@ -213,74 +273,114 @@ function PegboardBadge3D({
   }, [hovered]);
 
   useFrame(({ clock }, delta) => {
-    const grp = cardGroupRef.current;
-    if (!grp) return;
+    const hang = hangGroupRef.current;
+    const card = cardGroupRef.current;
+    if (!hang || !card) return;
 
+    const t = clock.getElapsedTime();
     const dt = Math.min(delta, 0.05);
-    const targetRotY = isFlipped ? Math.PI : 0;
-    const targetZ = dockedExperience && isFocused ? 0.24 : 0.095;
-    const targetScale = dockedExperience && isFocused ? 1.09 : 1;
-    const idleTiltZ = dockedExperience
-      ? 0
-      : Math.sin(clock.getElapsedTime() * 1.3 + index * 1.4) * 0.02;
+    const shouldPull = dockedExperience && isFocused && isFlipped;
+    pullRef.current = THREE.MathUtils.damp(pullRef.current, shouldPull ? 1 : 0, 9, dt);
 
-    grp.rotation.y = THREE.MathUtils.damp(grp.rotation.y, targetRotY, 8, dt);
-    grp.rotation.z = THREE.MathUtils.damp(grp.rotation.z, idleTiltZ, 6, dt);
-    grp.position.z = THREE.MathUtils.damp(grp.position.z, targetZ, 8, dt);
-    const s = THREE.MathUtils.damp(grp.scale.x, targetScale, 8, dt);
-    grp.scale.setScalar(s);
+    // Continuous gentle pendulum shake & forward lean (alive in both idle & zoomed views)
+    const swayAmp = 1 - pullRef.current * 0.72;
+    const targetRotZ = Math.sin(t * 1.15 + index * 1.7) * 0.036 * swayAmp;
+    const targetRotX =
+      0.026 * (1 - pullRef.current) + Math.sin(t * 0.85 + index * 2.1) * 0.014 * swayAmp;
+
+    hang.rotation.z = THREE.MathUtils.damp(hang.rotation.z, targetRotZ, 8, dt);
+    hang.rotation.x = THREE.MathUtils.damp(hang.rotation.x, targetRotX, 8, dt);
+
+    // Second click pulls card forward off the pegboard and flips 180° cleanly
+    const targetRotY = isFlipped ? Math.PI : 0;
+    const targetZ = shouldPull ? 0.16 : dockedExperience && isFocused ? 0.05 : 0.02;
+    const targetScale = dockedExperience && isFocused ? 1.05 : 1;
+
+    card.rotation.y = THREE.MathUtils.damp(card.rotation.y, targetRotY, 8, dt);
+    card.position.z = THREE.MathUtils.damp(card.position.z, targetZ, 9, dt);
+    const s = THREE.MathUtils.damp(card.scale.x, targetScale, 8, dt);
+    card.scale.setScalar(s);
+
+    // Dim neighboring inactive cards when zoomed into Experience so active card pops
+    const targetBright = dockedExperience && !isFocused ? 0.45 : 1;
+    const targetEmissive = dockedExperience && !isFocused ? 0.02 : dockedExperience && isFocused ? 0.16 : 0.06;
+    if (frontMatRef.current) {
+      const c = THREE.MathUtils.damp(frontMatRef.current.color.r, targetBright, 7, dt);
+      frontMatRef.current.color.setRGB(c, c, c);
+      frontMatRef.current.emissiveIntensity = THREE.MathUtils.damp(
+        frontMatRef.current.emissiveIntensity,
+        targetEmissive,
+        7,
+        dt
+      );
+    }
+    if (backMatRef.current) {
+      const c = THREE.MathUtils.damp(backMatRef.current.color.r, targetBright, 7, dt);
+      backMatRef.current.color.setRGB(c, c, c);
+    }
   });
 
   return (
-    <group position={[localX, -0.25, 0]}>
-      {/* Lanyard Strap + Metal Clip */}
-      <mesh position={[0, 0.78, 0.06]}>
-        <boxGeometry args={[0.085, 0.86, 0.022]} />
-        <meshStandardMaterial color={palette.strap} roughness={0.6} />
-      </mesh>
-      <mesh position={[0, 0.51, 0.075]}>
-        <boxGeometry args={[0.145, 0.08, 0.036]} />
-        <meshStandardMaterial color="#9ca3af" metalness={0.65} roughness={0.35} />
+    // Anchor at pegboard hook height (local y = +0.93) so card swings naturally from pin
+    <group position={[localX, 0.93, 0.075]}>
+      {/* Metallic pegboard pin */}
+      <mesh position={[0, 0.02, -0.02]} rotation={[Math.PI / 2, 0, 0]}>
+        <cylinderGeometry args={[0.026, 0.026, 0.06, 12]} />
+        <meshStandardMaterial color="#b4bac8" metalness={0.7} roughness={0.3} />
       </mesh>
 
-      {/* Flippable 3D ID Card */}
-      <group
-        ref={cardGroupRef}
-        position={[0, 0, 0.095]}
-        onClick={(e) => {
-          e.stopPropagation();
-          onSelect();
-        }}
-        onPointerOver={(e) => {
-          e.stopPropagation();
-          setHovered(true);
-        }}
-        onPointerOut={() => setHovered(false)}
-      >
-        <mesh castShadow>
-          <boxGeometry args={[0.72, 0.98, 0.026]} />
-          <meshStandardMaterial color="#1b1f33" roughness={0.5} />
+      <group ref={hangGroupRef}>
+        {/* Lanyard Strap + Metal Clip */}
+        <mesh position={[0, -0.35, -0.008]}>
+          <boxGeometry args={[0.085, 0.72, 0.02]} />
+          <meshStandardMaterial color={palette.strap} roughness={0.6} />
         </mesh>
-        <mesh position={[0, 0, 0.015]}>
-          <planeGeometry args={[0.695, 0.955]} />
-          <meshStandardMaterial
-            map={frontTex}
-            roughness={0.45}
-            emissive="#ffffff"
-            emissiveMap={frontTex}
-            emissiveIntensity={dockedExperience && isFocused ? 0.14 : 0.05}
-          />
+        <mesh position={[0, -0.68, 0.005]}>
+          <boxGeometry args={[0.145, 0.08, 0.036]} />
+          <meshStandardMaterial color="#9ca3af" metalness={0.65} roughness={0.35} />
         </mesh>
-        <mesh position={[0, 0, -0.015]} rotation={[0, Math.PI, 0]}>
-          <planeGeometry args={[0.695, 0.955]} />
-          <meshStandardMaterial
-            map={backTex}
-            roughness={0.45}
-            emissive="#ffffff"
-            emissiveMap={backTex}
-            emissiveIntensity={0.22}
-          />
-        </mesh>
+
+        {/* Flippable 3D ID Card centered at pegboard local y = -0.25 */}
+        <group
+          ref={cardGroupRef}
+          position={[0, -1.18, 0.02]}
+          onClick={(e) => {
+            e.stopPropagation();
+            onSelect();
+          }}
+          onPointerOver={(e) => {
+            e.stopPropagation();
+            setHovered(true);
+          }}
+          onPointerOut={() => setHovered(false)}
+        >
+          <mesh castShadow>
+            <boxGeometry args={[0.72, 0.98, 0.024]} />
+            <meshStandardMaterial color="#d2d5e0" roughness={0.45} />
+          </mesh>
+          <mesh position={[0, 0, 0.014]}>
+            <planeGeometry args={[0.7, 0.96]} />
+            <meshStandardMaterial
+              ref={frontMatRef}
+              map={frontTex}
+              roughness={0.45}
+              emissive="#ffffff"
+              emissiveMap={frontTex}
+              emissiveIntensity={0.06}
+            />
+          </mesh>
+          <mesh position={[0, 0, -0.014]} rotation={[0, Math.PI, 0]}>
+            <planeGeometry args={[0.7, 0.96]} />
+            <meshStandardMaterial
+              ref={backMatRef}
+              map={backTex}
+              roughness={0.45}
+              emissive="#ffffff"
+              emissiveMap={backTex}
+              emissiveIntensity={0.14}
+            />
+          </mesh>
+        </group>
       </group>
     </group>
   );
@@ -310,6 +410,8 @@ export function DeskObjects({
       robotFace: createRobotBinaryFaceTexture(),
       window: createDuskWindowTexture(),
       pegboard: createPegboardTexture(),
+      pegboardHalo: createPegboardHaloTexture(),
+      deskGlowSkirt: createDeskGlowSkirtTexture(),
       phone: createPhoneTexture(),
       posterMountain: createPosterTexture('mountain'),
       posterSunset: createPosterTexture('sunset'),
@@ -319,10 +421,12 @@ export function DeskObjects({
 
   const geometries = useMemo(() => {
     return {
-      deskTop: createRoundedDeskGeometry(5.97, 2.6, 0.09, 0.35),
-      deskUnderRim: createRoundedDeskGeometry(5.91, 2.54, 0.05, 0.33),
-      deskLedPerimeter: createRoundedDeskGeometry(5.84, 2.47, 0.028, 0.31),
-      deskBody: createRoundedDeskGeometry(5.78, 2.42, 1.5, 0.3),
+      deskTop: createRoundedDeskGeometry(5.98, 2.61, 0.085, 0.35),
+      deskUnderRim: createRoundedDeskGeometry(5.92, 2.55, 0.05, 0.33),
+      deskLedPerimeter: createRoundedDeskGeometry(6.03, 2.66, 0.052, 0.365),
+      deskGlowRing: createRoundedRingSkirtGeometry(6.14, 2.77, 0.4, 5.88, 2.51, 0.32, 0.14),
+      deskBody: createRoundedDeskGeometry(5.76, 2.4, 1.45, 0.3),
+      pegboardNeonRim: createRectFrameGeometry(4.55, 2.75, 4.45, 2.65, 0.04),
     };
   }, []);
 
@@ -335,9 +439,30 @@ export function DeskObjects({
 
   const robotHeadRef = useRef<THREE.Group | null>(null);
   const robotChestDotRef = useRef<THREE.Mesh | null>(null);
+  const deskLedMatRef = useRef<THREE.MeshStandardMaterial | null>(null);
+  const deskGlowMatRef = useRef<THREE.MeshBasicMaterial | null>(null);
+  const boardRimMatRef = useRef<THREE.MeshBasicMaterial | null>(null);
+  const boardHaloMatRef = useRef<THREE.MeshBasicMaterial | null>(null);
 
-  useFrame(({ clock }) => {
+  const [deskHovered, setDeskHovered] = useState(false);
+  const [deskClicked, setDeskClicked] = useState(false);
+  const [boardHovered, setBoardHovered] = useState(false);
+
+  const deskActive = deskClicked || dockedSection === 'projects' || dockedSection === 'contact';
+  const boardLit = boardHovered || dockedSection === 'experience';
+
+  useEffect(() => {
+    if (!deskHovered && !boardHovered) return;
+    document.body.style.cursor = 'pointer';
+    return () => {
+      document.body.style.cursor = 'auto';
+    };
+  }, [deskHovered, boardHovered]);
+
+  useFrame(({ clock }, delta) => {
     const t = clock.getElapsedTime();
+    const dt = Math.min(delta, 0.05);
+
     if (robotHeadRef.current) {
       robotHeadRef.current.rotation.y = Math.sin(t * 0.75) * 0.05;
       robotHeadRef.current.rotation.x = -0.04 + Math.sin(t * 1.1) * 0.02;
@@ -345,6 +470,54 @@ export function DeskObjects({
     if (robotChestDotRef.current) {
       const mat = robotChestDotRef.current.material as THREE.MeshStandardMaterial;
       mat.emissiveIntensity = 1.1 + Math.sin(t * 2.4) * 0.35;
+    }
+
+    // Animate desk neon perimeter strip & glow skirt (idle amber -> hover bright amber -> click/docked pink-gold bloom)
+    const deskEmissiveGoal = new THREE.Color(
+      deskActive ? '#ff9ebb' : deskHovered ? '#ffc685' : '#e88b3c'
+    );
+    const deskColorGoal = new THREE.Color(
+      deskActive ? '#ffd6e6' : deskHovered ? '#ffdfb3' : '#a85a1c'
+    );
+    const deskSkirtGoal = new THREE.Color(
+      deskActive ? '#ff9ebb' : deskHovered ? '#ffd4a3' : '#ffbd80'
+    );
+    const targetDeskIntensity = deskActive ? 2.8 : deskHovered ? 1.65 : 0.95;
+    const targetDeskOpacity = deskActive ? 0.92 : deskHovered ? 0.56 : 0.34;
+    if (deskLedMatRef.current) {
+      deskLedMatRef.current.color.lerp(deskColorGoal, 1 - Math.exp(-9 * dt));
+      deskLedMatRef.current.emissive.lerp(deskEmissiveGoal, 1 - Math.exp(-9 * dt));
+      deskLedMatRef.current.emissiveIntensity = THREE.MathUtils.damp(
+        deskLedMatRef.current.emissiveIntensity,
+        targetDeskIntensity,
+        9,
+        dt
+      );
+    }
+    if (deskGlowMatRef.current) {
+      deskGlowMatRef.current.color.lerp(deskSkirtGoal, 1 - Math.exp(-9 * dt));
+      deskGlowMatRef.current.opacity = THREE.MathUtils.damp(
+        deskGlowMatRef.current.opacity,
+        targetDeskOpacity,
+        9,
+        dt
+      );
+    }
+
+    // Animate pegboard neon tube border & wall halo (shifts cool lavender -> vibrant pink & brighter on hover/click)
+    const rimGoal = new THREE.Color(boardLit ? '#ffb3ce' : '#eef1ff');
+    const haloGoal = new THREE.Color(boardLit ? '#ffa8c8' : '#dfe6ff');
+    if (boardRimMatRef.current) {
+      boardRimMatRef.current.color.lerp(rimGoal, 1 - Math.exp(-8 * dt));
+    }
+    if (boardHaloMatRef.current) {
+      boardHaloMatRef.current.color.lerp(haloGoal, 1 - Math.exp(-8 * dt));
+      boardHaloMatRef.current.opacity = THREE.MathUtils.damp(
+        boardHaloMatRef.current.opacity,
+        boardLit ? 1.0 : 0.72,
+        8,
+        dt
+      );
     }
   });
 
@@ -454,26 +627,51 @@ export function DeskObjects({
       </mesh>
 
       {/* ======================== ROUNDED LED DESK ======================== */}
-      <group position={[0, 0, 0.181]}>
-        {/* Desk Charcoal Pedestal Body (height 1.50 -> y=0..1.50) */}
+      <group
+        position={[0, 0, 0.181]}
+        onClick={(e) => {
+          e.stopPropagation();
+          setDeskClicked((prev) => !prev);
+        }}
+        onPointerOver={(e) => {
+          e.stopPropagation();
+          setDeskHovered(true);
+        }}
+        onPointerOut={() => setDeskHovered(false)}
+      >
+        {/* Desk Charcoal Pedestal Body (height 1.45 -> y=0..1.45) */}
         <mesh geometry={geometries.deskBody} position={[0, 0, 0]} castShadow receiveShadow>
-          <meshStandardMaterial color="#34363e" roughness={0.68} />
+          <meshStandardMaterial color="#30323c" roughness={0.68} />
         </mesh>
-        {/* Warm Orange Under-Desk Recessed LED Strip */}
-        <mesh geometry={geometries.deskLedPerimeter} position={[0, 1.485, 0]}>
+        {/* Dark Recessed Under-Rim */}
+        <mesh geometry={geometries.deskUnderRim} position={[0, 1.44, 0]} castShadow receiveShadow>
+          <meshStandardMaterial color="#252730" roughness={0.55} />
+        </mesh>
+        {/* Exposed Golden-Amber Neon Perimeter Strip (lights up pink-gold when clicked/hovered) */}
+        <mesh geometry={geometries.deskLedPerimeter} position={[0, 1.458, 0]}>
           <meshStandardMaterial
-            color="#ffb070"
-            emissive="#ffb070"
-            emissiveIntensity={2.2}
-            roughness={0.2}
+            ref={deskLedMatRef}
+            color="#a85a1c"
+            emissive="#e88b3c"
+            emissiveIntensity={0.95}
+            roughness={0.22}
           />
         </mesh>
-        {/* Dark Outer Rim */}
-        <mesh geometry={geometries.deskUnderRim} position={[0, 1.45, 0]} castShadow receiveShadow>
-          <meshStandardMaterial color="#2c2e35" roughness={0.55} />
+        {/* Additive Warm Under-Rim Bloom Skirt */}
+        <mesh geometry={geometries.deskGlowRing} position={[0, 1.39, 0]}>
+          <meshBasicMaterial
+            ref={deskGlowMatRef}
+            map={textures.deskGlowSkirt}
+            color="#ffbd80"
+            transparent
+            opacity={0.34}
+            blending={THREE.AdditiveBlending}
+            depthWrite={false}
+            toneMapped={false}
+          />
         </mesh>
         {/* Matte Top Surface (top face at y = 1.59) */}
-        <mesh geometry={geometries.deskTop} position={[0, 1.5, 0]} castShadow receiveShadow>
+        <mesh geometry={geometries.deskTop} position={[0, 1.505, 0]} castShadow receiveShadow>
           <meshStandardMaterial color="#0b0c0f" roughness={0.78} />
         </mesh>
       </group>
@@ -749,18 +947,38 @@ export function DeskObjects({
       </group>
 
       {/* ======================== BACKLIT PEGBOARD & 3D EXPERIENCE BADGES ======================== */}
-      <group position={PEGBOARD_POS}>
-        {/* Soft Cool-White Halo Glow Panel behind Pegboard */}
-        <mesh position={[0, 0, -0.04]}>
-          <planeGeometry args={[4.72, 2.98]} />
-          <meshStandardMaterial
+      <group
+        position={PEGBOARD_POS}
+        onClick={(e) => {
+          if (dockedSection !== 'experience') {
+            e.stopPropagation();
+            onSelectHotspot('experience');
+          }
+        }}
+        onPointerOver={(e) => {
+          e.stopPropagation();
+          setBoardHovered(true);
+        }}
+        onPointerOut={() => setBoardHovered(false)}
+      >
+        {/* Multi-Exponential Additive Wall Halo Wash Behind Pegboard */}
+        <mesh position={[0, 0, -0.044]}>
+          <planeGeometry args={[5.85, 3.95]} />
+          <meshBasicMaterial
+            ref={boardHaloMatRef}
+            map={textures.pegboardHalo}
             color="#dfe6ff"
-            emissive="#dfe6ff"
-            emissiveIntensity={0.45}
             transparent
-            opacity={0.42}
-            roughness={1}
+            opacity={0.72}
+            blending={THREE.AdditiveBlending}
+            depthWrite={false}
+            toneMapped={false}
           />
+        </mesh>
+
+        {/* Crisp Luminous Neon Tube Frame Hugging Pegboard Perimeter */}
+        <mesh geometry={geometries.pegboardNeonRim} position={[0, 0, -0.022]}>
+          <meshBasicMaterial ref={boardRimMatRef} color="#eef1ff" toneMapped={false} />
         </mesh>
 
         {/* Pegboard Perforated Board */}

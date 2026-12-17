@@ -78,16 +78,16 @@ export function CameraRig({
       rotateSpeed={0.65}
       zoomSpeed={0.75}
       enabled={dockedSection === null}
-      minDistance={7.0}
+      onStart={() => {
+        isLerping.current = false;
+        onUserDrag?.();
+      }}
+      minDistance={dockedSection === null ? 7.0 : 0.4}
       maxDistance={16.5}
       minPolarAngle={Math.PI * 0.16}
       maxPolarAngle={Math.PI * 0.43}
       minAzimuthAngle={-0.28}
       maxAzimuthAngle={1.38}
-      onStart={() => {
-        isLerping.current = false;
-        onUserDrag?.();
-      }}
     />
   );
 }

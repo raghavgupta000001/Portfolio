@@ -368,30 +368,33 @@ export function createBadgeTexture(
   category: 'work' | 'responsibility' = 'work'
 ): THREE.CanvasTexture {
   const drawCard = (ctx: CanvasRenderingContext2D, w: number, h: number, avatar?: HTMLImageElement) => {
-    ctx.fillStyle = '#eceaf0';
+    ctx.fillStyle = '#ebebf0';
     ctx.fillRect(0, 0, w, h);
 
     ctx.fillStyle = headerColor;
-    ctx.fillRect(0, 0, w, 118);
+    ctx.fillRect(0, 0, w, 178);
 
-    ctx.fillStyle = '#181a26';
-    ctx.fillRect(w / 2 - 28, 14, 56, 12);
+    // Lanyard punch hole
+    ctx.fillStyle = '#d4d6e0';
+    ctx.beginPath();
+    ctx.roundRect(w / 2 - 42, 20, 84, 18, 9);
+    ctx.fill();
 
     ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 22px "Space Grotesk", sans-serif';
+    ctx.font = 'bold 31px "Space Grotesk", sans-serif';
     ctx.textAlign = 'center';
-    const orgLines = wrapLines(ctx, org, w - 34).slice(0, 2);
+    const orgLines = wrapLines(ctx, org, w - 52).slice(0, 2);
     orgLines.forEach((line, idx) => {
-      ctx.fillText(line, w / 2, orgLines.length === 1 ? 70 : 58 + idx * 24);
+      ctx.fillText(line, w / 2, orgLines.length === 1 ? 104 : 88 + idx * 34);
     });
 
-    ctx.fillStyle = 'rgba(255,255,255,0.78)';
-    ctx.font = '11px "Space Mono", monospace';
-    ctx.fillText(category === 'work' ? 'WORK' : 'RESPONSIBILITY', w / 2, 105);
+    ctx.fillStyle = 'rgba(255,255,255,0.82)';
+    ctx.font = '15px "Space Mono", monospace';
+    ctx.fillText(category === 'work' ? 'WORK' : 'RESPONSIBILITY', w / 2, 156);
 
     const cx = w / 2;
-    const cy = 166;
-    const radius = 32;
+    const cy = 248;
+    const radius = 48;
     ctx.save();
     ctx.beginPath();
     ctx.arc(cx, cy, radius, 0, Math.PI * 2);
@@ -403,35 +406,35 @@ export function createBadgeTexture(
       ctx.fillStyle = '#1b1f33';
       ctx.fillRect(cx - radius, cy - radius, radius * 2, radius * 2);
       ctx.fillStyle = '#ff9ebb';
-      ctx.font = 'bold 18px monospace';
-      ctx.fillText('RG', cx, cy + 6);
+      ctx.font = 'bold 26px monospace';
+      ctx.fillText('RG', cx, cy + 9);
     }
     ctx.restore();
 
     ctx.fillStyle = '#17121c';
-    ctx.font = 'bold 17px "Space Grotesk", sans-serif';
-    const roleLines = wrapLines(ctx, role, w - 32).slice(0, 2);
+    ctx.font = 'bold 25px "Space Grotesk", sans-serif';
+    const roleLines = wrapLines(ctx, role, w - 48).slice(0, 2);
     roleLines.forEach((line, idx) => {
-      ctx.fillText(line, w / 2, 224 + idx * 21);
+      ctx.fillText(line, w / 2, 336 + idx * 30);
     });
 
     if (period) {
       ctx.fillStyle = '#5d5670';
-      ctx.font = '12px "Space Mono", monospace';
-      ctx.fillText(period.toUpperCase(), w / 2, 274);
+      ctx.font = '17px "Space Mono", monospace';
+      ctx.fillText(period.toUpperCase(), w / 2, 412);
     }
 
     ctx.fillStyle = '#17121c';
-    for (let x = 44; x < w - 44; x += 7) {
-      ctx.fillRect(x, 294, x % 14 === 0 ? 4 : 2, 32);
+    for (let x = 64; x < w - 64; x += 10) {
+      ctx.fillRect(x, 444, x % 20 === 0 ? 6 : 3, 46);
     }
 
     ctx.fillStyle = '#6b6480';
-    ctx.font = '11px "Space Mono", monospace';
-    ctx.fillText('CLICK TO FLIP', w / 2, 348);
+    ctx.font = '15px "Space Mono", monospace';
+    ctx.fillText('CLICK TO FLIP', w / 2, 526);
   };
 
-  const texture = makeTexture(280, 372, (ctx, w, h) => drawCard(ctx, w, h));
+  const texture = makeTexture(420, 572, (ctx, w, h) => drawCard(ctx, w, h));
 
   void loadAvatarImage()
     .then((img) => {
@@ -456,56 +459,118 @@ export function createBadgeBackTexture(
   period: string,
   highlights: string[]
 ): THREE.CanvasTexture {
-  return makeTexture(280, 372, (ctx, w, h) => {
-    ctx.fillStyle = '#141726';
+  return makeTexture(420, 572, (ctx, w, h) => {
+    // Crisp matte light-slate back face matching reference card reverse
+    ctx.fillStyle = '#dfe1eb';
     ctx.fillRect(0, 0, w, h);
 
-    ctx.fillStyle = headerColor;
-    ctx.fillRect(0, 0, w, 14);
+    // Subtle lanyard slot at top
+    ctx.fillStyle = '#c4c7d6';
+    ctx.beginPath();
+    ctx.roundRect(w / 2 - 42, 20, 84, 18, 9);
+    ctx.fill();
 
     ctx.textAlign = 'left';
-    ctx.fillStyle = '#ff9ebb';
-    ctx.font = 'bold 13px "Space Mono", monospace';
-    ctx.fillText(org.slice(0, 26), 18, 42);
+    ctx.fillStyle = headerColor;
+    ctx.font = 'bold 28px "Space Grotesk", sans-serif';
+    const orgLines = wrapLines(ctx, org, w - 56).slice(0, 2);
+    let y = 78;
+    orgLines.forEach((line) => {
+      ctx.fillText(line, 28, y);
+      y += 32;
+    });
 
-    ctx.fillStyle = '#f4e7e2';
-    ctx.font = 'bold 15px "Space Grotesk", sans-serif';
-    wrapLines(ctx, role, w - 36)
+    ctx.fillStyle = '#181924';
+    ctx.font = 'bold 21px "Space Grotesk", sans-serif';
+    wrapLines(ctx, role, w - 56)
       .slice(0, 2)
-      .forEach((line, idx) => {
-        ctx.fillText(line, 18, 66 + idx * 19);
+      .forEach((line) => {
+        ctx.fillText(line, 28, y + 6);
+        y += 26;
       });
 
-    ctx.fillStyle = '#f0a35e';
-    ctx.font = '11px "Space Mono", monospace';
-    ctx.fillText(period.toUpperCase(), 18, 112);
+    ctx.fillStyle = '#5a5f73';
+    ctx.font = '15px "Space Mono", monospace';
+    ctx.fillText(period.toUpperCase(), 28, y + 18);
 
-    ctx.strokeStyle = 'rgba(255,255,255,0.12)';
-    ctx.beginPath();
-    ctx.moveTo(18, 126);
-    ctx.lineTo(w - 18, 126);
-    ctx.stroke();
+    // Accent bar under header metadata
+    const barY = y + 36;
+    ctx.fillStyle = headerColor;
+    ctx.fillRect(28, barY, 72, 4);
 
-    ctx.fillStyle = '#cfc8da';
-    ctx.font = '13px "Space Grotesk", sans-serif';
-    let cursorY = 152;
+    // Highlights bullets
+    ctx.font = '18px "Space Grotesk", sans-serif';
+    let cursorY = barY + 38;
     for (const bullet of highlights.slice(0, 3)) {
-      ctx.fillStyle = '#ff9ebb';
-      ctx.fillRect(18, cursorY - 10, 3, 12);
-      ctx.fillStyle = '#cfc8da';
-      const lines = wrapLines(ctx, bullet, w - 48).slice(0, 3);
+      ctx.fillStyle = headerColor;
+      ctx.fillRect(28, cursorY - 12, 7, 7);
+      ctx.fillStyle = '#1f2230';
+      const lines = wrapLines(ctx, bullet, w - 82).slice(0, 4);
       for (const line of lines) {
-        if (cursorY > h - 42) break;
-        ctx.fillText(line, 28, cursorY);
-        cursorY += 17;
+        if (cursorY > h - 56) break;
+        ctx.fillText(line, 48, cursorY);
+        cursorY += 24;
       }
-      cursorY += 8;
+      cursorY += 12;
     }
 
     ctx.textAlign = 'center';
-    ctx.fillStyle = '#8b849e';
-    ctx.font = '11px "Space Mono", monospace';
-    ctx.fillText('CLICK TO FLIP BACK', w / 2, h - 18);
+    ctx.fillStyle = '#5a5f73';
+    ctx.font = '15px "Space Mono", monospace';
+    ctx.fillText('CLICK TO FLIP BACK', w / 2, h - 26);
+  });
+}
+
+export function createPegboardHaloTexture(): THREE.CanvasTexture {
+  // Multi-exponential rounded box falloff mimicking reference backlit pegboard wall wash
+  return makeTexture(512, 340, (ctx, w, h) => {
+    const imgData = ctx.createImageData(w, h);
+    const data = imgData.data;
+    // Inner pegboard footprint covers center ~76% x 72% of plane
+    const halfX = 0.375;
+    const halfY = 0.35;
+
+    for (let py = 0; py < h; py += 1) {
+      const ny = py / h - 0.5;
+      for (let px = 0; px < w; px += 1) {
+        const nx = px / w - 0.5;
+        const dx = Math.max(0, Math.abs(nx) - halfX);
+        const dy = Math.max(0, Math.abs(ny) - halfY);
+        const dist = Math.hypot(dx * 1.4, dy);
+        const intensity =
+          0.72 * Math.exp(-dist / 0.045) +
+          0.26 * Math.exp(-dist / 0.12) +
+          0.08 * Math.exp(-dist / 0.25);
+        const alpha = Math.min(255, Math.round(intensity * 255));
+        const idx = (py * w + px) * 4;
+        data[idx] = 255;
+        data[idx + 1] = 255;
+        data[idx + 2] = 255;
+        data[idx + 3] = alpha;
+      }
+    }
+    ctx.putImageData(imgData, 0, 0);
+  });
+}
+
+export function createDeskGlowSkirtTexture(): THREE.CanvasTexture {
+  return makeTexture(64, 128, (ctx, w, h) => {
+    ctx.clearRect(0, 0, w, h);
+    const imgData = ctx.createImageData(w, h);
+    const data = imgData.data;
+    for (let py = 0; py < h; py += 1) {
+      const ny = (py / (h - 1)) * 2 - 1; // -1..1
+      const falloff = Math.exp(-ny * ny * 5.2);
+      const alpha = Math.min(255, Math.round(falloff * 255));
+      for (let px = 0; px < w; px += 1) {
+        const idx = (py * w + px) * 4;
+        data[idx] = 255;
+        data[idx + 1] = 212;
+        data[idx + 2] = 166;
+        data[idx + 3] = alpha;
+      }
+    }
+    ctx.putImageData(imgData, 0, 0);
   });
 }
 

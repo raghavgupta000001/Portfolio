@@ -33,8 +33,8 @@ export function getExperienceBadgeCamera(index: number, total: number): CameraPo
   const worldX = PEGBOARD_POS[0] + localX;
   const badgeY = PEGBOARD_POS[1] - 0.25;
   return {
-    position: [worldX, badgeY + 0.06, -0.85],
-    target: [worldX, badgeY, PEGBOARD_POS[2] + 0.06],
+    position: [worldX, badgeY - 0.02, -1.55],
+    target: [worldX, badgeY - 0.06, PEGBOARD_POS[2] + 0.1],
   };
 }
 
@@ -45,8 +45,8 @@ export const ROOM_HOTSPOTS: RoomHotspot[] = [
     label: 'Projects · Monitor',
     markerPos: [0.195, 3.55, 0.6],
     camera: {
-      position: [0.195, 2.48, -2.15],
-      target: [0.195, 2.42, 0.6],
+      position: [0.195, 3.45, 3.85],
+      target: [0.195, 2.15, 0.2],
     },
   },
   {
@@ -62,7 +62,7 @@ export const ROOM_HOTSPOTS: RoomHotspot[] = [
     label: 'About · Binary Robot',
     markerPos: [0.195, 3.92, -1.55],
     camera: {
-      position: [0.195, 2.95, 1.35],
+      position: [0.65, 3.35, 1.35],
       target: [0.195, 2.88, -1.45],
     },
   },
