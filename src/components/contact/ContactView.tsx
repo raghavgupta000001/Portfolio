@@ -9,26 +9,26 @@ import {
   Globe,
   Mail,
 } from 'lucide-react';
-import { PROFILE } from '../../data/profile';
+import type { PortfolioProfile } from '../../data/profile';
 import { useIstClock } from '../../hooks/useIstClock';
 
 interface ContactViewProps {
+  profile: PortfolioProfile;
   onInteract?: () => void;
 }
 
-export function ContactView({ onInteract }: ContactViewProps) {
+export function ContactView({ profile, onInteract }: ContactViewProps) {
   const { dateLabel, timeLabel } = useIstClock();
   const [copied, setCopied] = useState(false);
 
   const handleCopyEmail = async () => {
     onInteract?.();
     try {
-      await navigator.clipboard.writeText(PROFILE.email);
+      await navigator.clipboard.writeText(profile.email);
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1800);
     } catch {
-      // Fallback if clipboard permissions are blocked
-      window.location.href = `mailto:${PROFILE.email}`;
+      window.location.href = `mailto:${profile.email}`;
     }
   };
 
@@ -65,7 +65,7 @@ export function ContactView({ onInteract }: ContactViewProps) {
               Let&apos;s build something sharp
             </h1>
           </div>
-          <span className="font-mono text-xs text-dusk-dim">{PROFILE.domain}</span>
+          <span className="font-mono text-xs text-dusk-dim">{profile.domain}</span>
         </div>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -79,7 +79,7 @@ export function ContactView({ onInteract }: ContactViewProps) {
               {timeLabel} <span className="text-xs text-dusk-pink">IST</span>
             </div>
             <p className="mt-1 font-mono text-[11px] text-dusk-muted">
-              {dateLabel} · {PROFILE.location}
+              {dateLabel} · {profile.location}
             </p>
           </div>
 
@@ -92,11 +92,11 @@ export function ContactView({ onInteract }: ContactViewProps) {
 
             <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
               <a
-                href={`mailto:${PROFILE.email}`}
+                href={`mailto:${profile.email}`}
                 onClick={() => onInteract?.()}
                 className="font-mono text-sm font-bold text-dusk-text transition hover:text-dusk-pink sm:text-base"
               >
-                {PROFILE.email}
+                {profile.email}
               </a>
 
               <button
@@ -121,7 +121,7 @@ export function ContactView({ onInteract }: ContactViewProps) {
 
           {/* GitHub */}
           <a
-            href={PROFILE.githubUrl}
+            href={profile.githubUrl}
             target="_blank"
             rel="noreferrer"
             onClick={() => onInteract?.()}
@@ -133,7 +133,7 @@ export function ContactView({ onInteract }: ContactViewProps) {
             </div>
             <div className="mt-4 flex items-center justify-between">
               <span className="font-mono text-xs font-semibold text-dusk-inkText group-hover:text-dusk-pink">
-                @{PROFILE.handle}
+                @{profile.handle}
               </span>
               <ArrowUpRight className="h-4 w-4 text-dusk-dim transition group-hover:text-dusk-pink" />
             </div>
@@ -141,7 +141,7 @@ export function ContactView({ onInteract }: ContactViewProps) {
 
           {/* LinkedIn */}
           <a
-            href={PROFILE.linkedinUrl}
+            href={profile.linkedinUrl}
             target="_blank"
             rel="noreferrer"
             onClick={() => onInteract?.()}
@@ -153,7 +153,7 @@ export function ContactView({ onInteract }: ContactViewProps) {
             </div>
             <div className="mt-4 flex items-center justify-between">
               <span className="font-mono text-xs font-semibold text-dusk-inkText group-hover:text-dusk-pink">
-                /in/{PROFILE.handle}
+                /in/{profile.handle}
               </span>
               <ArrowUpRight className="h-4 w-4 text-dusk-dim transition group-hover:text-dusk-pink" />
             </div>
@@ -161,7 +161,7 @@ export function ContactView({ onInteract }: ContactViewProps) {
 
           {/* CV Highlight Card */}
           <a
-            href={PROFILE.cvUrl}
+            href={profile.cvUrl}
             target="_blank"
             rel="noreferrer"
             onClick={() => onInteract?.()}

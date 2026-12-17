@@ -1,10 +1,11 @@
 import { useRef, useState } from 'react';
 import { AnimatePresence } from 'framer-motion';
 import { FolderOpen, Terminal } from 'lucide-react';
-import { PROJECTS, type ProjectItem } from '../../data/projects';
+import type { ProjectItem } from '../../data/projects';
 import { ProjectWindow } from './ProjectWindow';
 
 interface ProjectsViewProps {
+  projects: ProjectItem[];
   onInteract?: () => void;
 }
 
@@ -14,7 +15,7 @@ interface WindowState {
   maximized: boolean;
 }
 
-export function ProjectsView({ onInteract }: ProjectsViewProps) {
+export function ProjectsView({ projects, onInteract }: ProjectsViewProps) {
   const viewportConstraintsRef = useRef<HTMLDivElement | null>(null);
   const [windows, setWindows] = useState<WindowState[]>([]);
 
@@ -76,7 +77,7 @@ export function ProjectsView({ onInteract }: ProjectsViewProps) {
             <span className="rounded bg-gradient-to-r from-dusk-pink to-dusk-amber px-2 py-0.5 font-bold text-dusk-pinkInk">
               0 all
             </span>
-            {PROJECTS.map((project, idx) => {
+            {projects.map((project, idx) => {
               const win = windows.find((w) => w.id === project.id);
               const isActive = Boolean(win && !win.minimized);
               return (
@@ -103,7 +104,7 @@ export function ProjectsView({ onInteract }: ProjectsViewProps) {
 
         {/* 2x2 Project Tiles Grid */}
         <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-          {PROJECTS.map((project) => {
+          {projects.map((project) => {
             const isOpen = windows.some((w) => w.id === project.id && !w.minimized);
             return (
               <button
@@ -180,7 +181,7 @@ export function ProjectsView({ onInteract }: ProjectsViewProps) {
       >
         <AnimatePresence>
           {visibleWindows.map((win, idx) => {
-            const project = PROJECTS.find((p) => p.id === win.id);
+            const project = projects.find((p) => p.id === win.id);
             if (!project) return null;
 
             return (
@@ -207,7 +208,7 @@ export function ProjectsView({ onInteract }: ProjectsViewProps) {
           <div className="crt-hud pointer-events-auto flex max-w-full flex-wrap items-center gap-1.5 rounded-lg px-2.5 py-1 font-mono text-[10px] shadow-hud">
             <span className="uppercase tracking-[0.12em] text-dusk-dim">tasks:</span>
             {windows.map((win) => {
-              const proj = PROJECTS.find((p) => p.id === win.id);
+              const proj = projects.find((p) => p.id === win.id);
               if (!proj) return null;
               const isTop =
                 !win.minimized &&

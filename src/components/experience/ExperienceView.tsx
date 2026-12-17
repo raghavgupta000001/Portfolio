@@ -1,12 +1,10 @@
 import { Award, Briefcase, Download } from 'lucide-react';
-import {
-  RESPONSIBILITY_EXPERIENCE,
-  WORK_EXPERIENCE,
-  type ExperienceEntry,
-} from '../../data/experience';
-import { PROFILE } from '../../data/profile';
+import type { ExperienceEntry } from '../../data/experience';
 
 interface ExperienceViewProps {
+  workExperience: ExperienceEntry[];
+  responsibilityExperience: ExperienceEntry[];
+  cvUrl: string;
   onInteract?: () => void;
 }
 
@@ -49,7 +47,9 @@ function TimelineColumn({
               {item.org} · <span className="text-dusk-dim">{item.location}</span>
             </div>
 
-            <p className="mt-2 text-sm leading-relaxed text-dusk-muted">{item.summary}</p>
+            {item.summary && (
+              <p className="mt-2 text-sm leading-relaxed text-dusk-muted">{item.summary}</p>
+            )}
 
             <ul className="mt-2.5 space-y-1 text-xs leading-relaxed text-[#cfc8da]">
               {item.highlights.map((bullet) => (
@@ -60,16 +60,18 @@ function TimelineColumn({
               ))}
             </ul>
 
-            <div className="mt-3 flex flex-wrap gap-1.5">
-              {item.tags.map((tag) => (
-                <span
-                  key={tag}
-                  className="rounded bg-dusk-surface px-2 py-0.5 font-mono text-[10px] text-dusk-teal"
-                >
-                  {tag}
-                </span>
-              ))}
-            </div>
+            {item.tags.length > 0 && (
+              <div className="mt-3 flex flex-wrap gap-1.5">
+                {item.tags.map((tag) => (
+                  <span
+                    key={tag}
+                    className="rounded bg-dusk-surface px-2 py-0.5 font-mono text-[10px] text-dusk-teal"
+                  >
+                    {tag}
+                  </span>
+                ))}
+              </div>
+            )}
           </li>
         ))}
       </ol>
@@ -77,7 +79,12 @@ function TimelineColumn({
   );
 }
 
-export function ExperienceView({ onInteract }: ExperienceViewProps) {
+export function ExperienceView({
+  workExperience,
+  responsibilityExperience,
+  cvUrl,
+  onInteract,
+}: ExperienceViewProps) {
   return (
     <section className="os-window-active w-full max-w-5xl overflow-hidden rounded-os shadow-os">
       {/* OS Window Titlebar */}
@@ -107,7 +114,7 @@ export function ExperienceView({ onInteract }: ExperienceViewProps) {
           </div>
 
           <a
-            href={PROFILE.cvUrl}
+            href={cvUrl}
             download="Raghav-Gupta-CV.pdf"
             onClick={() => onInteract?.()}
             className="crt-pill inline-flex w-fit items-center gap-2 rounded-hud px-4 py-2.5 font-mono text-xs font-bold uppercase tracking-[0.08em] text-dusk-pinkInk shadow-pill transition hover:brightness-105"
@@ -122,13 +129,13 @@ export function ExperienceView({ onInteract }: ExperienceViewProps) {
             title="Work Experience"
             accentClass="bg-dusk-pink"
             icon={<Briefcase className="h-3.5 w-3.5 text-dusk-pink" />}
-            entries={WORK_EXPERIENCE}
+            entries={workExperience}
           />
           <TimelineColumn
             title="Positions of Responsibility"
             accentClass="bg-dusk-teal"
             icon={<Award className="h-3.5 w-3.5 text-dusk-teal" />}
-            entries={RESPONSIBILITY_EXPERIENCE}
+            entries={responsibilityExperience}
           />
         </div>
       </div>

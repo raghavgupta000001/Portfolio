@@ -13,6 +13,7 @@ interface HudShellProps {
   showBackToRoom?: boolean;
   onBackToRoom?: () => void;
   showExploreHint?: boolean;
+  visitorCount?: number | null;
   soundEnabled: boolean;
   onToggleSound: () => void;
   children: ReactNode;
@@ -34,6 +35,7 @@ export function HudShell({
   showBackToRoom = false,
   onBackToRoom,
   showExploreHint = false,
+  visitorCount = null,
   soundEnabled,
   onToggleSound,
   children,
@@ -78,6 +80,18 @@ export function HudShell({
             <span className="tabular-nums text-dusk-pink">{timeLabel}</span>
             <span className="ml-1 text-dusk-dim">IST</span>
           </div>
+
+          {visitorCount !== null && (
+            <>
+              <span className="hidden h-3.5 w-px shrink-0 bg-white/10 lg:inline-block" aria-hidden="true" />
+              <span
+                className="hidden whitespace-nowrap font-mono text-[10px] uppercase tracking-[0.1em] text-dusk-teal lg:inline"
+                title="Total visits tracked via Cloudflare KV"
+              >
+                {visitorCount.toLocaleString()} visits
+              </span>
+            </>
+          )}
         </div>
 
         <div className="pointer-events-auto flex shrink-0 items-center gap-1.5 sm:gap-2">

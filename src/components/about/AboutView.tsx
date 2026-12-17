@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Bot, Send, Sparkles, User } from 'lucide-react';
-import { AI_PRESETS, generateLocalAiReply, PROFILE } from '../../data/profile';
+import { AI_PRESETS, type PortfolioProfile } from '../../data/profile';
 
 interface AboutViewProps {
+  profile: PortfolioProfile;
   onInteract?: () => void;
 }
 
@@ -12,12 +13,17 @@ interface ChatMessage {
   text: string;
 }
 
-export function AboutView({ onInteract }: AboutViewProps) {
+interface ChatApiResponse {
+  reply?: string;
+  error?: string;
+}
+
+export function AboutView({ profile, onInteract }: AboutViewProps) {
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       id: 'welcome',
       role: 'assistant',
-      text: `Hey! I'm Raghav's local portfolio assistant. Ask me about his projects (TraceOps99, Eigen, Aura AI, x86-to-ARM), tech stack, or availability.`,
+      text: `Hey! I'm ${profile.name.split(' ')[0]}'s portfolio assistant powered by Gemini + Cloudflare D1. Ask me about his projects, experience, or availability.`,
     },
   ]);
   const [draft, setDraft] = useState('');
@@ -31,7 +37,7 @@ export function AboutView({ onInteract }: AboutViewProps) {
     }
   }, [messages, thinking]);
 
-  const askQuestion = (rawText: string) => {
+  const askQuestion = async (rawText: string) => {
     const trimmed = rawText.trim();
     if (!trimmed || thinking) return;
 
@@ -46,19 +52,40 @@ export function AboutView({ onInteract }: AboutViewProps) {
     setDraft('');
     setThinking(true);
 
-    window.setTimeout(() => {
-      const reply = generateLocalAiReply(trimmed);
+    try {
+      const response = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ message: trimmed }),
+      });
+      const payload = (await response.json()) as ChatApiResponse;
+
+      if (!response.ok || !payload.reply) {
+        throw new Error(payload.error || 'AI service unavailable');
+      }
+
       setMessages((prev) => [
         ...prev,
-        { id: `a-${Date.now()}`, role: 'assistant', text: reply },
+        { id: `a-${Date.now()}`, role: 'assistant', text: payload.reply! },
       ]);
+    } catch (err) {
+      const detail = err instanceof Error ? err.message : 'Network error';
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `a-${Date.now()}`,
+          role: 'assistant',
+          text: `Could not reach /api/chat (${detail}). You can still reach Raghav at ${profile.email}.`,
+        },
+      ]);
+    } finally {
       setThinking(false);
-    }, 360);
+    }
   };
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
-    askQuestion(draft);
+    void askQuestion(draft);
   };
 
   return (
@@ -86,18 +113,18 @@ export function AboutView({ onInteract }: AboutViewProps) {
               // 03 about
             </p>
             <h1 className="mt-2 font-sans text-2xl font-bold tracking-[-0.03em] text-dusk-text sm:text-3xl">
-              {PROFILE.name}
+              {profile.name}
             </h1>
             <p className="mt-1 font-mono text-xs text-dusk-amber">
-              {PROFILE.domain} · {PROFILE.location}
+              {profile.domain} · {profile.location}
             </p>
 
             <p className="mt-4 text-sm font-medium leading-relaxed text-dusk-inkText sm:text-base">
-              {PROFILE.headline}
+              {profile.headline}
             </p>
 
             <div className="mt-3 space-y-2.5 text-sm leading-relaxed text-dusk-muted">
-              {PROFILE.bio.map((paragraph) => (
+              {profile.bio.map((paragraph) => (
                 <p key={paragraph}>{paragraph}</p>
               ))}
             </div>
@@ -108,7 +135,7 @@ export function AboutView({ onInteract }: AboutViewProps) {
               core toolkit
             </p>
             <div className="mt-2.5 flex flex-wrap gap-1.5">
-              {PROFILE.coreStack.map((tech) => (
+              {profile.coreStack.map((tech) => (
                 <span
                   key={tech}
                   className="rounded border border-white/10 bg-dusk-surface px-2.5 py-1 font-mono text-[11px] text-dusk-teal"
@@ -128,7 +155,7 @@ export function AboutView({ onInteract }: AboutViewProps) {
               <span>Ask Raghav&apos;s AI</span>
             </div>
             <span className="rounded bg-dusk-pink/15 px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.1em] text-dusk-pink">
-              local mock
+              gemini · d1
             </span>
           </div>
 
@@ -152,7 +179,7 @@ export function AboutView({ onInteract }: AboutViewProps) {
                 <div
                   className={`max-w-[85%] rounded-lg px-3 py-2 text-[13px] leading-relaxed ${
                     msg.role === 'user'
-                      ? 'bg-dusk-pink text-dusk-pinkInk font-medium'
+                      ? 'bg-dusk-pink font-medium text-dusk-pinkInk'
                       : 'border border-white/10 bg-dusk-surface text-dusk-inkText'
                   }`}
                 >
@@ -169,7 +196,7 @@ export function AboutView({ onInteract }: AboutViewProps) {
             {thinking && (
               <div className="flex items-center gap-2 font-mono text-[11px] text-dusk-dim">
                 <Bot className="h-3.5 w-3.5 text-dusk-pink" />
-                <span>synthesizing reply...</span>
+                <span>querying gemini...</span>
               </div>
             )}
           </div>
@@ -180,7 +207,7 @@ export function AboutView({ onInteract }: AboutViewProps) {
               <button
                 key={preset.label}
                 type="button"
-                onClick={() => askQuestion(preset.query)}
+                onClick={() => void askQuestion(preset.query)}
                 className="rounded border border-white/10 bg-dusk-surface px-2 py-1 font-mono text-[10px] text-dusk-muted transition hover:border-dusk-pink/50 hover:text-dusk-pink"
               >
                 {preset.label}
@@ -197,6 +224,7 @@ export function AboutView({ onInteract }: AboutViewProps) {
               id="ask-raghav-input"
               name="ask-raghav-input"
               type="text"
+              maxLength={500}
               value={draft}
               onChange={(event) => setDraft(event.target.value)}
               placeholder="Ask about projects, stack, or availability..."
@@ -217,4 +245,3 @@ export function AboutView({ onInteract }: AboutViewProps) {
     </section>
   );
 }
-

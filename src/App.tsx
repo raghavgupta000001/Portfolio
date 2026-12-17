@@ -8,6 +8,8 @@ import { HudShell } from './components/HudShell';
 import { ProjectsView } from './components/projects/ProjectsView';
 import { RoomErrorBoundary } from './components/room3d/RoomErrorBoundary';
 import { useDeskAudio } from './hooks/useDeskAudio';
+import { usePortfolioData } from './hooks/usePortfolioData';
+import { useVisitorCount } from './hooks/useVisitorCount';
 import { NAV_SECTIONS, type SectionId, type ViewMode } from './types/portfolio';
 import { readSessionFlag, SESSION_KEYS, writeSessionFlag } from './utils/session';
 import { isSmallViewport, supportsWebGL } from './utils/webgl';
@@ -25,6 +27,8 @@ export default function App() {
   const [activeSection, setActiveSection] = useState<SectionId>('projects');
   const [dockedSection, setDockedSection] = useState<SectionId | null>(null);
   const [viewMode, setViewMode] = useState<ViewMode>(() => (canUse3d ? '3d' : 'flat'));
+  const { projects, workExperience, responsibilityExperience, profile } = usePortfolioData();
+  const visitorCount = useVisitorCount();
   const { soundEnabled, enableWithSound, enterMuted, toggleSound, playClick } = useDeskAudio();
 
   const fallbackToFlat = useCallback(() => {
@@ -159,6 +163,7 @@ export default function App() {
         showBackToRoom={viewMode === '3d' && dockedSection !== null}
         onBackToRoom={handleBackToRoom}
         showExploreHint={booted && viewMode === '3d' && dockedSection === null}
+        visitorCount={visitorCount}
         soundEnabled={soundEnabled}
         onToggleSound={toggleSound}
       >
@@ -177,16 +182,21 @@ export default function App() {
               className="pointer-events-auto relative z-10 flex w-full justify-center"
             >
               {visibleSection === 'projects' && (
-                <ProjectsView onInteract={() => playClick('soft')} />
+                <ProjectsView projects={projects} onInteract={() => playClick('soft')} />
               )}
               {visibleSection === 'experience' && (
-                <ExperienceView onInteract={() => playClick('soft')} />
+                <ExperienceView
+                  workExperience={workExperience}
+                  responsibilityExperience={responsibilityExperience}
+                  cvUrl={profile.cvUrl}
+                  onInteract={() => playClick('soft')}
+                />
               )}
               {visibleSection === 'about' && (
-                <AboutView onInteract={() => playClick('soft')} />
+                <AboutView profile={profile} onInteract={() => playClick('soft')} />
               )}
               {visibleSection === 'contact' && (
-                <ContactView onInteract={() => playClick('soft')} />
+                <ContactView profile={profile} onInteract={() => playClick('soft')} />
               )}
             </motion.div>
           )}
