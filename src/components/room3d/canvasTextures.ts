@@ -220,46 +220,181 @@ export function createPosterTexture(variant: 'mountain' | 'sunset'): THREE.Canva
   });
 }
 
+function wrapLines(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  maxWidth: number
+): string[] {
+  const words = text.split(' ');
+  const lines: string[] = [];
+  let current = '';
+  for (const word of words) {
+    const test = current ? `${current} ${word}` : word;
+    if (ctx.measureText(test).width > maxWidth && current) {
+      lines.push(current);
+      current = word;
+    } else {
+      current = test;
+    }
+  }
+  if (current) lines.push(current);
+  return lines;
+}
+
 export function createBadgeTexture(
   headerColor: string,
   org: string,
-  role: string
+  role: string,
+  period = '',
+  category: 'work' | 'responsibility' = 'work'
 ): THREE.CanvasTexture {
-  return makeTexture(220, 300, (ctx, w, h) => {
-    ctx.fillStyle = '#ebe9ee';
+  const drawCard = (ctx: CanvasRenderingContext2D, w: number, h: number, avatar?: HTMLImageElement) => {
+    ctx.fillStyle = '#eceaf0';
     ctx.fillRect(0, 0, w, h);
 
+    // Header band
     ctx.fillStyle = headerColor;
-    ctx.fillRect(0, 0, w, 92);
+    ctx.fillRect(0, 0, w, 118);
 
-    // Slot cutout
-    ctx.fillStyle = '#1c1e2b';
-    ctx.fillRect(w / 2 - 22, 14, 44, 10);
+    // Lanyard slot cutout
+    ctx.fillStyle = '#181a26';
+    ctx.fillRect(w / 2 - 28, 14, 56, 12);
 
+    // Org title (wrapped up to 2 lines)
     ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 20px sans-serif';
+    ctx.font = 'bold 22px "Space Grotesk", sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(org, w / 2, 62);
+    const orgLines = wrapLines(ctx, org, w - 34).slice(0, 2);
+    orgLines.forEach((line, idx) => {
+      ctx.fillText(line, w / 2, orgLines.length === 1 ? 70 : 58 + idx * 24);
+    });
 
-    // Avatar badge circle
-    ctx.fillStyle = '#222232';
-    ctx.beginPath();
-    ctx.arc(w / 2, 142, 24, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#ff9ebb';
-    ctx.beginPath();
-    ctx.arc(w / 2, 138, 9, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.78)';
+    ctx.font = '11px "Space Mono", monospace';
+    ctx.fillText(category === 'work' ? 'WORK' : 'RESPONSIBILITY', w / 2, 105);
 
+    // Circular Avatar Photo
+    const cx = w / 2;
+    const cy = 166;
+    const radius = 32;
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+    ctx.closePath();
+    ctx.clip();
+    if (avatar) {
+      ctx.drawImage(avatar, cx - radius, cy - radius, radius * 2, radius * 2);
+    } else {
+      ctx.fillStyle = '#1b1f33';
+      ctx.fillRect(cx - radius, cy - radius, radius * 2, radius * 2);
+      ctx.fillStyle = '#ff9ebb';
+      ctx.font = 'bold 18px monospace';
+      ctx.fillText('RG', cx, cy + 6);
+    }
+    ctx.restore();
+
+    // Role title (wrapped up to 2 lines)
     ctx.fillStyle = '#17121c';
-    ctx.font = 'bold 14px sans-serif';
-    ctx.fillText(role, w / 2, 198);
+    ctx.font = 'bold 17px "Space Grotesk", sans-serif';
+    const roleLines = wrapLines(ctx, role, w - 32).slice(0, 2);
+    roleLines.forEach((line, idx) => {
+      ctx.fillText(line, w / 2, 224 + idx * 21);
+    });
+
+    // Period
+    if (period) {
+      ctx.fillStyle = '#5d5670';
+      ctx.font = '12px "Space Mono", monospace';
+      ctx.fillText(period.toUpperCase(), w / 2, 274);
+    }
 
     // Barcode lines
     ctx.fillStyle = '#17121c';
-    for (let x = 36; x < w - 36; x += 6) {
-      ctx.fillRect(x, 224, x % 12 === 0 ? 3 : 2, 28);
+    for (let x = 44; x < w - 44; x += 7) {
+      ctx.fillRect(x, 294, x % 14 === 0 ? 4 : 2, 32);
     }
+
+    // Click to flip footer
+    ctx.fillStyle = '#6b6480';
+    ctx.font = '11px "Space Mono", monospace';
+    ctx.fillText('CLICK TO FLIP', w / 2, 348);
+  };
+
+  const texture = makeTexture(280, 372, (ctx, w, h) => drawCard(ctx, w, h));
+
+  void loadAvatarImage()
+    .then((img) => {
+      const canvas = texture.image as HTMLCanvasElement;
+      const ctx = canvas.getContext('2d');
+      if (ctx) {
+        drawCard(ctx, canvas.width, canvas.height, img);
+        texture.needsUpdate = true;
+      }
+    })
+    .catch(() => {
+      // Keep RG monogram fallback
+    });
+
+  return texture;
+}
+
+export function createBadgeBackTexture(
+  headerColor: string,
+  org: string,
+  role: string,
+  period: string,
+  highlights: string[]
+): THREE.CanvasTexture {
+  return makeTexture(280, 372, (ctx, w, h) => {
+    ctx.fillStyle = '#141726';
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.fillStyle = headerColor;
+    ctx.fillRect(0, 0, w, 14);
+
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#ff9ebb';
+    ctx.font = 'bold 13px "Space Mono", monospace';
+    ctx.fillText(org.slice(0, 26), 18, 42);
+
+    ctx.fillStyle = '#f4e7e2';
+    ctx.font = 'bold 15px "Space Grotesk", sans-serif';
+    wrapLines(ctx, role, w - 36)
+      .slice(0, 2)
+      .forEach((line, idx) => {
+        ctx.fillText(line, 18, 66 + idx * 19);
+      });
+
+    ctx.fillStyle = '#f0a35e';
+    ctx.font = '11px "Space Mono", monospace';
+    ctx.fillText(period.toUpperCase(), 18, 112);
+
+    ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+    ctx.beginPath();
+    ctx.moveTo(18, 126);
+    ctx.lineTo(w - 18, 126);
+    ctx.stroke();
+
+    ctx.fillStyle = '#cfc8da';
+    ctx.font = '13px "Space Grotesk", sans-serif';
+    let cursorY = 152;
+    for (const bullet of highlights.slice(0, 3)) {
+      ctx.fillStyle = '#ff9ebb';
+      ctx.fillRect(18, cursorY - 10, 3, 12);
+      ctx.fillStyle = '#cfc8da';
+      const lines = wrapLines(ctx, bullet, w - 48).slice(0, 3);
+      for (const line of lines) {
+        if (cursorY > h - 42) break;
+        ctx.fillText(line, 28, cursorY);
+        cursorY += 17;
+      }
+      cursorY += 8;
+    }
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#8b849e';
+    ctx.font = '11px "Space Mono", monospace';
+    ctx.fillText('CLICK TO FLIP BACK', w / 2, h - 18);
   });
 }
 

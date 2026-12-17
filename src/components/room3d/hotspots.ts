@@ -13,10 +13,29 @@ export interface RoomHotspot {
   camera: CameraPose;
 }
 
+export const PEGBOARD_POS: [number, number, number] = [1.35, 1.02, -1.52];
+
 export const DEFAULT_ROOM_CAMERA: CameraPose = {
   position: [1.32, 1.78, 3.55],
   target: [-0.22, 0.36, -0.35],
 };
+
+export function getPegboardBadgeLocalX(index: number, total: number): number {
+  if (total <= 1) return 0;
+  const span = Math.min(1.06, (total - 1) * 0.3);
+  const step = span / (total - 1);
+  return -span / 2 + index * step;
+}
+
+export function getExperienceBadgeCamera(index: number, total: number): CameraPose {
+  const localX = getPegboardBadgeLocalX(index, total);
+  const worldX = PEGBOARD_POS[0] + localX;
+  const badgeY = PEGBOARD_POS[1] - 0.08;
+  return {
+    position: [worldX, badgeY + 0.02, -0.82],
+    target: [worldX, badgeY, PEGBOARD_POS[2] + 0.04],
+  };
+}
 
 export const ROOM_HOTSPOTS: RoomHotspot[] = [
   {
@@ -34,10 +53,7 @@ export const ROOM_HOTSPOTS: RoomHotspot[] = [
     index: '02',
     label: 'Experience · Pegboard',
     markerPos: [1.35, 1.44, -1.44],
-    camera: {
-      position: [1.35, 1.02, -0.18],
-      target: [1.35, 1.0, -1.52],
-    },
+    camera: getExperienceBadgeCamera(0, 4),
   },
   {
     section: 'about',

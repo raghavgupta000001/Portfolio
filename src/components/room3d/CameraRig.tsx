@@ -4,14 +4,25 @@ import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import type { SectionId } from '../../types/portfolio';
-import { DEFAULT_ROOM_CAMERA, ROOM_HOTSPOTS } from './hotspots';
+import {
+  DEFAULT_ROOM_CAMERA,
+  getExperienceBadgeCamera,
+  ROOM_HOTSPOTS,
+} from './hotspots';
 
 interface CameraRigProps {
   dockedSection: SectionId | null;
+  activeBadgeIndex: number;
+  badgeCount: number;
   onUserDrag?: () => void;
 }
 
-export function CameraRig({ dockedSection, onUserDrag }: CameraRigProps) {
+export function CameraRig({
+  dockedSection,
+  activeBadgeIndex,
+  badgeCount,
+  onUserDrag,
+}: CameraRigProps) {
   const controlsRef = useRef<OrbitControlsImpl | null>(null);
   const { camera } = useThree();
 
@@ -20,28 +31,31 @@ export function CameraRig({ dockedSection, onUserDrag }: CameraRigProps) {
   const isLerping = useRef(false);
 
   useEffect(() => {
-    const hotspot = dockedSection
-      ? ROOM_HOTSPOTS.find((h) => h.section === dockedSection)
-      : null;
+    let nextPose = DEFAULT_ROOM_CAMERA;
+    if (dockedSection === 'experience') {
+      nextPose = getExperienceBadgeCamera(activeBadgeIndex, badgeCount);
+    } else if (dockedSection) {
+      const hotspot = ROOM_HOTSPOTS.find((h) => h.section === dockedSection);
+      if (hotspot) nextPose = hotspot.camera;
+    }
 
-    const nextPose = hotspot ? hotspot.camera : DEFAULT_ROOM_CAMERA;
     desiredPos.current.set(...nextPose.position);
     desiredTarget.current.set(...nextPose.target);
     isLerping.current = true;
-  }, [dockedSection]);
+  }, [dockedSection, activeBadgeIndex, badgeCount]);
 
   useFrame((_, delta) => {
     const controls = controlsRef.current;
     if (!controls || !isLerping.current) return;
 
-    const step = 1 - Math.exp(-5.8 * Math.min(delta, 0.05));
+    const step = 1 - Math.exp(-6.2 * Math.min(delta, 0.05));
     camera.position.lerp(desiredPos.current, step);
     controls.target.lerp(desiredTarget.current, step);
     controls.update();
 
     const posDist = camera.position.distanceTo(desiredPos.current);
     const targetDist = controls.target.distanceTo(desiredTarget.current);
-    if (posDist < 0.015 && targetDist < 0.015) {
+    if (posDist < 0.012 && targetDist < 0.012) {
       camera.position.copy(desiredPos.current);
       controls.target.copy(desiredTarget.current);
       controls.update();

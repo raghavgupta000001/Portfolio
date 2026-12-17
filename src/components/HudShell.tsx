@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { motion } from 'framer-motion';
-import { Box, ChevronLeft, ChevronRight, Layers, Mouse } from 'lucide-react';
+import { Box, ChevronLeft, ChevronRight, Download, Layers, Mouse, RotateCw } from 'lucide-react';
 import { useIstClock } from '../hooks/useIstClock';
 import { NAV_SECTIONS, type SectionId, type ViewMode } from '../types/portfolio';
 
@@ -13,6 +13,14 @@ interface HudShellProps {
   showBackToRoom?: boolean;
   onBackToRoom?: () => void;
   showExploreHint?: boolean;
+  badgeNav?: {
+    current: number;
+    total: number;
+    cvUrl: string;
+    onPrev: () => void;
+    onNext: () => void;
+    onFlip: () => void;
+  } | null;
   visitorCount?: number | null;
   soundEnabled: boolean;
   onToggleSound: () => void;
@@ -35,6 +43,7 @@ export function HudShell({
   showBackToRoom = false,
   onBackToRoom,
   showExploreHint = false,
+  badgeNav = null,
   visitorCount = null,
   soundEnabled,
   onToggleSound,
@@ -146,6 +155,53 @@ export function HudShell({
               <span className="text-dusk-muted">· {visitorCount.toLocaleString()} visits</span>
             )}
           </div>
+        </div>
+      )}
+
+      {/* 3D Pegboard Badge Carousel Controls (#badge-nav) */}
+      {badgeNav && badgeNav.total > 0 && (
+        <div className="pointer-events-none fixed bottom-[76px] left-1/2 z-40 flex -translate-x-1/2 items-center gap-2 font-mono text-xs">
+          <button
+            type="button"
+            onClick={badgeNav.onPrev}
+            aria-label="Previous experience badge"
+            className="crt-hud pointer-events-auto flex h-9 w-9 items-center justify-center rounded-hud text-dusk-text shadow-hud transition hover:border-dusk-pink/60 hover:text-dusk-pink"
+          >
+            <ChevronLeft className="h-4 w-4" />
+          </button>
+
+          <span className="crt-hud pointer-events-auto flex h-9 items-center rounded-hud px-3.5 tabular-nums text-dusk-inkText shadow-hud">
+            {String(badgeNav.current + 1).padStart(2, '0')} /{' '}
+            {String(badgeNav.total).padStart(2, '0')}
+          </span>
+
+          <button
+            type="button"
+            onClick={badgeNav.onNext}
+            aria-label="Next experience badge"
+            className="crt-hud pointer-events-auto flex h-9 w-9 items-center justify-center rounded-hud text-dusk-text shadow-hud transition hover:border-dusk-pink/60 hover:text-dusk-pink"
+          >
+            <ChevronRight className="h-4 w-4" />
+          </button>
+
+          <button
+            type="button"
+            onClick={badgeNav.onFlip}
+            aria-label="Flip active badge"
+            className="crt-hud pointer-events-auto flex h-9 items-center gap-1.5 rounded-hud px-3 text-[11px] uppercase tracking-[0.08em] text-dusk-pink shadow-hud transition hover:border-dusk-pink/60"
+          >
+            <RotateCw className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">Flip</span>
+          </button>
+
+          <a
+            href={badgeNav.cvUrl}
+            download="Raghav-Gupta-CV.pdf"
+            className="pointer-events-auto flex h-9 items-center gap-1.5 rounded-hud bg-dusk-pink px-3 text-[11px] font-bold uppercase tracking-[0.08em] text-dusk-screenInk shadow-pill transition hover:brightness-105"
+          >
+            <Download className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">CV</span>
+          </a>
         </div>
       )}
 

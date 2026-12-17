@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion, MotionConfig } from 'framer-motion';
 import { AboutView } from './components/about/AboutView';
 import { BootLoader } from './components/BootLoader';
@@ -6,6 +6,7 @@ import { ContactView } from './components/contact/ContactView';
 import { ExperienceView } from './components/experience/ExperienceView';
 import { HudShell } from './components/HudShell';
 import { ProjectsView } from './components/projects/ProjectsView';
+import type { RoomExperienceItem } from './components/room3d/DeskObjects';
 import { RoomErrorBoundary } from './components/room3d/RoomErrorBoundary';
 import { useDeskAudio } from './hooks/useDeskAudio';
 import { usePortfolioData } from './hooks/usePortfolioData';
@@ -60,9 +61,20 @@ function PortfolioApp() {
   const [activeSection, setActiveSection] = useState<SectionId>('projects');
   const [dockedSection, setDockedSection] = useState<SectionId | null>(null);
   const [viewMode, setViewMode] = useState<ViewMode>(() => (canUse3d ? '3d' : 'flat'));
+
+  const [activeBadgeIndex, setActiveBadgeIndex] = useState(0);
+  const [flippedBadgeId, setFlippedBadgeId] = useState<string | null>(null);
+
   const { projects, workExperience, responsibilityExperience, profile } = usePortfolioData();
   const visitorCount = useVisitorCount();
   const { soundEnabled, enableWithSound, enterMuted, toggleSound, playClick } = useDeskAudio();
+
+  const roomExperiences = useMemo<RoomExperienceItem[]>(() => {
+    return [
+      ...workExperience.map((e) => ({ ...e, category: 'work' as const })),
+      ...responsibilityExperience.map((e) => ({ ...e, category: 'responsibility' as const })),
+    ].slice(0, 5);
+  }, [workExperience, responsibilityExperience]);
 
   const fallbackToFlat = useCallback(() => {
     setWebglReady(false);
@@ -102,6 +114,9 @@ function PortfolioApp() {
       setActiveSection(section);
       if (viewMode === '3d') {
         setDockedSection(section);
+        if (section === 'experience') {
+          setFlippedBadgeId(null);
+        }
       }
       playClick('soft');
     },
@@ -110,14 +125,56 @@ function PortfolioApp() {
 
   const handleBackToRoom = useCallback(() => {
     setDockedSection(null);
+    setFlippedBadgeId(null);
     playClick('soft');
   }, [playClick]);
+
+  const handleSelectBadge = useCallback(
+    (index: number, id: string) => {
+      playClick('soft');
+      if (dockedSection !== 'experience') {
+        setActiveSection('experience');
+        setDockedSection('experience');
+        setActiveBadgeIndex(index);
+        setFlippedBadgeId(null);
+        return;
+      }
+
+      if (activeBadgeIndex === index) {
+        setFlippedBadgeId((prev) => (prev === id ? null : id));
+      } else {
+        setActiveBadgeIndex(index);
+        setFlippedBadgeId(null);
+      }
+    },
+    [activeBadgeIndex, dockedSection, playClick]
+  );
+
+  const stepBadge = useCallback(
+    (delta: -1 | 1) => {
+      if (roomExperiences.length === 0) return;
+      playClick('soft');
+      setFlippedBadgeId(null);
+      setActiveBadgeIndex(
+        (prev) => (prev + delta + roomExperiences.length) % roomExperiences.length
+      );
+    },
+    [playClick, roomExperiences.length]
+  );
+
+  const flipActiveBadge = useCallback(() => {
+    const active = roomExperiences[activeBadgeIndex];
+    if (!active) return;
+    playClick('soft');
+    setFlippedBadgeId((prev) => (prev === active.id ? null : active.id));
+  }, [activeBadgeIndex, playClick, roomExperiences]);
 
   const handleToggleViewMode = useCallback(() => {
     setViewMode((prev) => {
       if (prev === '3d') return 'flat';
       if (!canUse3d) return 'flat';
       setDockedSection(null);
+      setFlippedBadgeId(null);
       return '3d';
     });
     playClick('soft');
@@ -136,6 +193,18 @@ function PortfolioApp() {
         handleSelectSection(NAV_SECTIONS[idx].id);
       } else if (event.key === 'Escape' && viewMode === '3d' && dockedSection) {
         handleBackToRoom();
+      } else if (
+        viewMode === '3d' &&
+        dockedSection === 'experience' &&
+        event.key === 'ArrowLeft'
+      ) {
+        stepBadge(-1);
+      } else if (
+        viewMode === '3d' &&
+        dockedSection === 'experience' &&
+        event.key === 'ArrowRight'
+      ) {
+        stepBadge(1);
       } else if (event.key.toLowerCase() === 'v') {
         handleToggleViewMode();
       } else if (event.key.toLowerCase() === 'm') {
@@ -151,12 +220,27 @@ function PortfolioApp() {
     handleBackToRoom,
     handleSelectSection,
     handleToggleViewMode,
+    stepBadge,
     toggleSound,
     viewMode,
   ]);
 
-  const showSectionPanel = viewMode === 'flat' || dockedSection !== null;
+  // In 3D mode, Experience renders directly on the 3D wall pegboard rather than a 2D overlay!
+  const showSectionPanel =
+    viewMode === 'flat' || (dockedSection !== null && dockedSection !== 'experience');
   const visibleSection = viewMode === '3d' ? dockedSection ?? activeSection : activeSection;
+
+  const badgeNav =
+    viewMode === '3d' && dockedSection === 'experience'
+      ? {
+          current: activeBadgeIndex,
+          total: roomExperiences.length,
+          cvUrl: profile.cvUrl,
+          onPrev: () => stepBadge(-1),
+          onNext: () => stepBadge(1),
+          onFlip: flipActiveBadge,
+        }
+      : null;
 
   return (
     <MotionConfig reducedMotion="user">
@@ -180,7 +264,11 @@ function PortfolioApp() {
           >
             <RoomScene
               dockedSection={dockedSection}
+              experiences={roomExperiences}
+              activeBadgeIndex={activeBadgeIndex}
+              flippedBadgeId={flippedBadgeId}
               onSelectHotspot={handleSelectSection}
+              onSelectBadge={handleSelectBadge}
               onUserDrag={() => setHasDraggedRoom(true)}
               onContextLost={fallbackToFlat}
             />
@@ -199,6 +287,7 @@ function PortfolioApp() {
         showExploreHint={
           booted && viewMode === '3d' && dockedSection === null && !hasDraggedRoom
         }
+        badgeNav={badgeNav}
         visitorCount={visitorCount}
         soundEnabled={soundEnabled}
         onToggleSound={toggleSound}
@@ -212,7 +301,7 @@ function PortfolioApp() {
               exit={{ opacity: 0, y: -6 }}
               transition={{
                 duration: 0.22,
-                delay: viewMode === '3d' ? 0.14 : 0,
+                delay: viewMode === '3d' ? 0.22 : 0,
                 ease: 'easeOut',
               }}
               className="pointer-events-auto relative z-10 flex w-full justify-center"
