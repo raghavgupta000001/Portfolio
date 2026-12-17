@@ -165,7 +165,7 @@ export function ContactView({ onInteract }: ContactViewProps) {
             target="_blank"
             rel="noreferrer"
             onClick={() => onInteract?.()}
-            className="crt-pill group flex flex-col justify-between rounded-xl p-4 text-dusk-pinkInk shadow-pill transition hover:brightness-105"
+            className="crt-pill group flex flex-col justify-between rounded-xl p-4 text-dusk-pinkInk shadow-pill transition hover:brightness-105 sm:col-span-2 lg:col-span-1"
           >
             <div className="flex items-center justify-between font-mono text-[10px] font-bold uppercase tracking-[0.14em]">
               <span>curriculum vitae</span>

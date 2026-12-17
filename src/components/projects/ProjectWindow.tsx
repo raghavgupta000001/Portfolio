@@ -1,5 +1,5 @@
-import type { RefObject } from 'react';
-import { motion, useDragControls } from 'framer-motion';
+import { useEffect, type RefObject } from 'react';
+import { motion, useDragControls, useMotionValue } from 'framer-motion';
 import { ExternalLink, Maximize2, Minimize2, Minus, X } from 'lucide-react';
 import type { ProjectItem } from '../../data/projects';
 import { ProjectPreview } from './ProjectPreview';
@@ -28,6 +28,14 @@ export function ProjectWindow({
   onClose,
 }: ProjectWindowProps) {
   const dragControls = useDragControls();
+  const dragX = useMotionValue(0);
+  const dragY = useMotionValue(0);
+
+  // Clear any drag translation whenever the window toggles maximized/restored
+  useEffect(() => {
+    dragX.set(0);
+    dragY.set(0);
+  }, [isMaximized, dragX, dragY]);
 
   const readmeBlocks = [
     { heading: 'Why I built it', body: project.whyBuilt },
@@ -36,28 +44,32 @@ export function ProjectWindow({
     { heading: 'Decisions worth noting', body: project.decisionsWorthNoting },
   ];
 
+  // Clamp cascade so multi-window offsets stay cleanly inside the safe viewport
+  const cascadeStep = Math.min(offsetIndex, 3) * 14;
+
   return (
     <motion.article
       drag={!isMaximized}
       dragControls={dragControls}
       dragListener={false}
       dragMomentum={false}
-      dragElastic={0.04}
+      dragElastic={0}
       dragConstraints={constraintsRef}
       onPointerDown={onFocus}
       initial={{ opacity: 0, scale: 0.96, y: 12 }}
       animate={{ opacity: 1, scale: 1, y: 0 }}
       exit={{ opacity: 0, scale: 0.96, y: 10 }}
-      transition={{ duration: 0.2, ease: 'easeOut' }}
+      transition={{ duration: 0.18, ease: 'easeOut' }}
       style={{
+        x: dragX,
+        y: dragY,
         zIndex,
-        top: isMaximized ? 8 : 14 + offsetIndex * 18,
-        left: isMaximized ? 8 : 14 + offsetIndex * 18,
+        top: isMaximized ? 0 : cascadeStep,
       }}
-      className={`os-window-active flex flex-col overflow-hidden rounded-os shadow-os ${
+      className={`os-window-active pointer-events-auto absolute flex flex-col overflow-hidden rounded-os shadow-os ${
         isMaximized
-          ? 'fixed inset-3 bottom-20 top-14 sm:inset-6 sm:bottom-24 sm:top-20'
-          : 'absolute right-3 w-[calc(100%-1.5rem)] max-w-4xl sm:right-auto'
+          ? 'inset-0 h-full w-full'
+          : 'inset-x-0 mx-auto max-h-[calc(100%-2.5rem)] w-full max-w-4xl'
       }`}
     >
       {/* Draggable Title Bar */}
@@ -118,21 +130,21 @@ export function ProjectWindow({
       </div>
 
       {/* Two-Pane Body */}
-      <div className="grid max-h-[70vh] flex-1 grid-cols-1 gap-4 overflow-y-auto bg-dusk-terminal/95 p-4 md:grid-cols-[1.05fr_1.35fr] md:p-5">
+      <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 overflow-y-auto bg-dusk-terminal/95 p-4 md:grid-cols-[1fr_1.35fr] md:p-5">
         {/* Left Pane: Animated Preview / Optional Video */}
         <div className="flex flex-col gap-3">
           <ProjectPreview project={project} videoUrl={project.videoUrl} />
 
-          <div className="flex items-center justify-between rounded-md border border-white/10 bg-dusk-surface/60 px-3 py-2 font-mono text-[11px]">
-            <span className="text-dusk-dim">repo</span>
+          <div className="flex items-center justify-between gap-2 rounded-md border border-white/10 bg-dusk-surface/60 px-3 py-2 font-mono text-[11px]">
+            <span className="shrink-0 text-dusk-dim">repo</span>
             <a
               href={project.githubUrl}
               target="_blank"
               rel="noreferrer"
-              className="flex items-center gap-1.5 text-dusk-pink transition hover:text-dusk-pinkSoft"
+              className="flex min-w-0 items-center gap-1.5 truncate text-dusk-pink transition hover:text-dusk-pinkSoft"
             >
-              <span>github.com/raghavgupta000001/{project.slug}</span>
-              <ExternalLink className="h-3 w-3" />
+              <span className="truncate">github.com/raghavgupta000001/{project.slug}</span>
+              <ExternalLink className="h-3 w-3 shrink-0" />
             </a>
           </div>
         </div>
@@ -144,7 +156,7 @@ export function ProjectWindow({
             <span className="text-dusk-pink">$</span> glow README.md
           </div>
 
-          <div className="mt-3 space-y-3.5 text-[12px]">
+          <div className="mt-3 space-y-3 text-[12px]">
             {readmeBlocks.map((block) => (
               <div key={block.heading}>
                 <h4 className="font-semibold text-dusk-pink">
@@ -179,4 +191,3 @@ export function ProjectWindow({
     </motion.article>
   );
 }
-

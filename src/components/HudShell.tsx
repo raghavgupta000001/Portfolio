@@ -39,35 +39,36 @@ export function HudShell({
         initial={{ opacity: 0, y: -10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.3, ease: 'easeOut' }}
-        className="pointer-events-none fixed inset-x-0 top-0 z-30 flex items-center justify-between gap-2 p-2.5 sm:p-4"
+        className="pointer-events-none fixed inset-x-0 top-0 z-40 flex items-center justify-between gap-2 p-2.5 sm:p-4"
       >
-        <div className="crt-hud pointer-events-auto flex min-w-0 items-center gap-2 rounded-hud px-2.5 py-1.5 shadow-hud sm:gap-3 sm:px-3.5 sm:py-2">
+        <div className="crt-hud pointer-events-auto flex min-w-0 items-center gap-2 rounded-hud px-2.5 py-1.5 shadow-hud sm:gap-2.5 sm:px-3.5 sm:py-2">
           <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
             <span className="relative flex h-2 w-2 shrink-0" aria-hidden="true">
               <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-dusk-pink opacity-75" />
               <span className="relative inline-flex h-2 w-2 rounded-full bg-dusk-pink" />
             </span>
-            <span className="truncate font-sans text-[11px] font-bold uppercase tracking-[0.12em] text-dusk-text sm:text-sm sm:tracking-[0.14em]">
-              Raghav Gupta
+            <span className="whitespace-nowrap font-sans text-[11px] font-bold uppercase tracking-[0.1em] text-dusk-text sm:text-sm sm:tracking-[0.14em]">
+              <span className="sm:hidden">Raghav</span>
+              <span className="hidden sm:inline">Raghav Gupta</span>
             </span>
           </div>
 
-          <span className="hidden h-3.5 w-px bg-white/10 sm:inline-block" aria-hidden="true" />
+          <span className="hidden h-3.5 w-px shrink-0 bg-white/10 md:inline-block" aria-hidden="true" />
 
-          <div className="hidden items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.14em] text-dusk-muted sm:flex">
-            <MapPin className="h-3 w-3 text-dusk-amber" />
+          <div className="hidden items-center gap-1.5 whitespace-nowrap font-mono text-[11px] uppercase tracking-[0.12em] text-dusk-muted md:flex">
+            <MapPin className="h-3 w-3 shrink-0 text-dusk-amber" />
             <span>Kota, IN</span>
           </div>
 
           <span className="h-3 w-px shrink-0 bg-white/10 sm:h-3.5" aria-hidden="true" />
 
           <div
-            className="shrink-0 font-mono text-[10px] tracking-[0.08em] text-dusk-inkText sm:text-[11px] sm:tracking-[0.12em]"
+            className="shrink-0 whitespace-nowrap font-mono text-[10px] tracking-[0.06em] text-dusk-inkText sm:text-[11px] sm:tracking-[0.1em]"
             aria-label="Current local time in Kota, India"
           >
-            <span className="hidden text-dusk-dim md:inline">{dateLabel} · </span>
+            <span className="hidden text-dusk-dim lg:inline">{dateLabel} · </span>
             <span className="tabular-nums text-dusk-pink">{timeLabel}</span>
-            <span className="ml-1 hidden text-dusk-dim xs:inline sm:inline">IST</span>
+            <span className="ml-1 text-dusk-dim">IST</span>
           </div>
         </div>
 
@@ -80,8 +81,8 @@ export function HudShell({
             aria-label="Raghav Gupta on GitHub"
           >
             <GitBranch className="h-3.5 w-3.5 text-dusk-pink" />
-            <span className="hidden md:inline">raghavgupta000001</span>
-            <ArrowUpRight className="hidden h-3 w-3 text-dusk-dim md:inline" />
+            <span className="hidden lg:inline">raghavgupta000001</span>
+            <ArrowUpRight className="hidden h-3 w-3 text-dusk-dim lg:inline" />
           </a>
 
           <button
@@ -159,7 +160,7 @@ export function HudShell({
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.3, ease: 'easeOut' }}
         aria-label="Portfolio sections"
-        className="pointer-events-none fixed inset-x-0 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 flex justify-center px-2.5 sm:bottom-4 sm:px-3"
+        className="pointer-events-none fixed inset-x-0 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 flex justify-center px-2.5 sm:bottom-4 sm:px-3"
       >
         <div className="crt-hud pointer-events-auto flex max-w-full items-center gap-0.5 overflow-x-auto rounded-2xl p-1 shadow-hud sm:gap-1 sm:rounded-hud sm:p-1.5">
           {NAV_SECTIONS.map((section) => {

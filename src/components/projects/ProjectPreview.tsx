@@ -16,7 +16,7 @@ function TraceOpsPreview() {
   ];
 
   return (
-    <div className="flex h-full flex-col justify-between gap-3 p-4 font-mono text-[11px]">
+    <div className="flex h-full flex-col justify-center gap-3.5 p-4 font-mono text-[11px]">
       <div className="flex items-center justify-between text-dusk-dim">
         <span className="flex items-center gap-1.5 text-dusk-pink">
           <Activity className="h-3.5 w-3.5" />
@@ -68,7 +68,7 @@ function EigenPreview() {
   ];
 
   return (
-    <div className="flex h-full flex-col justify-between gap-3 p-4 font-mono text-[11px]">
+    <div className="flex h-full flex-col justify-center gap-3.5 p-4 font-mono text-[11px]">
       <div className="flex items-center justify-between text-dusk-dim">
         <span className="text-dusk-teal">A · v = λ · v</span>
         <span className="text-[10px] text-dusk-amber">Float64Array[3×3]</span>
@@ -108,7 +108,7 @@ function EigenPreview() {
 
 function AuraAiPreview() {
   return (
-    <div className="flex h-full flex-col justify-between gap-3 p-4 font-mono text-[11px]">
+    <div className="flex h-full flex-col justify-center gap-3.5 p-4 font-mono text-[11px]">
       <div className="flex items-center justify-between text-dusk-dim">
         <span className="flex items-center gap-1.5 text-dusk-pink">
           <Sparkles className="h-3.5 w-3.5" />
@@ -152,7 +152,7 @@ function X86ToArmPreview() {
   ];
 
   return (
-    <div className="flex h-full flex-col justify-between gap-3 p-4 font-mono text-[11px]">
+    <div className="flex h-full flex-col justify-center gap-3.5 p-4 font-mono text-[11px]">
       <div className="flex items-center justify-between text-dusk-dim">
         <span className="flex items-center gap-1.5 text-dusk-amber">
           <Cpu className="h-3.5 w-3.5" />
@@ -207,7 +207,7 @@ export function ProjectPreview({ project, videoUrl }: ProjectPreviewProps) {
   }
 
   return (
-    <div className="relative h-full min-h-[210px] overflow-hidden rounded-md border border-white/10 bg-[#0b0d15]">
+    <div className="relative flex-1 min-h-[190px] overflow-hidden rounded-md border border-white/10 bg-[#0b0d15]">
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 opacity-40"

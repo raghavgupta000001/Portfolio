@@ -194,6 +194,8 @@ export function AboutView({ onInteract }: AboutViewProps) {
             className="flex items-center gap-2 border-t border-white/10 bg-dusk-panel/80 p-2.5"
           >
             <input
+              id="ask-raghav-input"
+              name="ask-raghav-input"
               type="text"
               value={draft}
               onChange={(event) => setDraft(event.target.value)}
