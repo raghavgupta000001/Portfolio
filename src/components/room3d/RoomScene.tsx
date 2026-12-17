@@ -85,7 +85,7 @@ export default function RoomScene({
         />
 
         <pointLight
-          position={[-1.25, 0.55, -0.05]}
+          position={[-1.45, 0.55, -0.05]}
           intensity={2.6}
           distance={4.8}
           decay={2}
@@ -93,7 +93,7 @@ export default function RoomScene({
         />
 
         <pointLight
-          position={[-0.34, 0.6, -0.08]}
+          position={[-0.65, 0.7, -0.1]}
           intensity={0.95}
           distance={2.6}
           decay={2}

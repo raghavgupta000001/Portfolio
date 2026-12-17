@@ -16,8 +16,8 @@ export interface RoomHotspot {
 export const PEGBOARD_POS: [number, number, number] = [1.35, 1.02, -1.52];
 
 export const DEFAULT_ROOM_CAMERA: CameraPose = {
-  position: [1.32, 1.78, 3.55],
-  target: [-0.22, 0.36, -0.35],
+  position: [1.32, 1.88, 3.55],
+  target: [-0.22, 0.4, -0.35],
 };
 
 export function getPegboardBadgeLocalX(index: number, total: number): number {
@@ -42,10 +42,10 @@ export const ROOM_HOTSPOTS: RoomHotspot[] = [
     section: 'projects',
     index: '01',
     label: 'Projects · Monitor',
-    markerPos: [-0.96, 0.86, 0.16],
+    markerPos: [-1.06, 0.68, 0.24],
     camera: {
-      position: [-0.68, 0.5, -0.7],
-      target: [-0.96, 0.44, 0.16],
+      position: [-0.65, 0.38, -0.68],
+      target: [-0.65, 0.34, 0.24],
     },
   },
   {
@@ -59,10 +59,10 @@ export const ROOM_HOTSPOTS: RoomHotspot[] = [
     section: 'about',
     index: '03',
     label: 'About · Binary Robot',
-    markerPos: [-0.34, 0.96, -0.26],
+    markerPos: [-0.65, 1.04, -0.34],
     camera: {
-      position: [-0.2, 0.66, 0.68],
-      target: [-0.34, 0.6, -0.26],
+      position: [-0.65, 0.72, 0.66],
+      target: [-0.65, 0.68, -0.21],
     },
   },
   {

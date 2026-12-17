@@ -421,29 +421,30 @@ export function DeskObjects({
         </mesh>
       </group>
 
-      {/* 01 PROJECTS: Monitor Placed Cleanly on Left-Front Facing Robot */}
+      {/* 01 PROJECTS: Straight Monitor in Front of Robot (Screen faces Robot -z, Back faces +z) */}
       <group
-        position={[-0.96, 0.44, 0.16]}
-        rotation={[0, -0.32, 0]}
+        position={[-0.65, 0.34, 0.24]}
+        rotation={[0, 0, 0]}
         onClick={(e) => {
           e.stopPropagation();
           onSelectHotspot('projects');
         }}
       >
-        <mesh position={[0, -0.34, 0]} castShadow>
-          <boxGeometry args={[0.08, 0.12, 0.06]} />
+        <mesh position={[0, -0.26, 0]} castShadow>
+          <boxGeometry args={[0.08, 0.14, 0.06]} />
           <meshStandardMaterial color="#151722" metalness={0.5} />
         </mesh>
-        <mesh position={[0, -0.39, 0]} receiveShadow>
-          <boxGeometry args={[0.36, 0.02, 0.2]} />
+        <mesh position={[0, -0.295, 0]} receiveShadow>
+          <boxGeometry args={[0.34, 0.02, 0.18]} />
           <meshStandardMaterial color="#191b28" metalness={0.4} />
         </mesh>
         <mesh castShadow>
-          <boxGeometry args={[1.02, 0.62, 0.042]} />
+          <boxGeometry args={[0.94, 0.54, 0.04]} />
           <meshStandardMaterial color="#131520" roughness={0.5} metalness={0.25} />
         </mesh>
-        <mesh position={[0, 0, 0.023]}>
-          <planeGeometry args={[0.96, 0.56]} />
+        {/* Back Panel Facing Viewer ("PROJECTS") */}
+        <mesh position={[0, 0, 0.022]}>
+          <planeGeometry args={[0.88, 0.48]} />
           <meshStandardMaterial
             map={textures.monitorBack}
             emissive="#ffffff"
@@ -451,8 +452,9 @@ export function DeskObjects({
             emissiveIntensity={0.75}
           />
         </mesh>
-        <mesh position={[0, 0, -0.023]} rotation={[0, Math.PI, 0]}>
-          <planeGeometry args={[0.96, 0.56]} />
+        {/* Front Glowing Hyprland Screen Facing Robot (-z) */}
+        <mesh position={[0, 0, -0.022]} rotation={[0, Math.PI, 0]}>
+          <planeGeometry args={[0.88, 0.48]} />
           <meshStandardMaterial
             map={textures.monitorFront}
             emissive="#ffffff"
@@ -462,8 +464,8 @@ export function DeskObjects({
         </mesh>
       </group>
 
-      {/* Mechanical Keyboard & Mouse */}
-      <group position={[-0.42, 0.055, 0.04]} rotation={[0, 0.16, 0]}>
+      {/* Mechanical Keyboard & Mouse (between Robot and Monitor) */}
+      <group position={[-0.65, 0.055, -0.02]} rotation={[0, 0, 0]}>
         <mesh castShadow>
           <boxGeometry args={[0.42, 0.02, 0.16]} />
           <meshStandardMaterial color="#272a3c" roughness={0.55} />
@@ -474,31 +476,31 @@ export function DeskObjects({
         </mesh>
       </group>
 
-      {/* 03 ABOUT: Robot Clearly Visible Beside Monitor with B&W 0/1 Binary Portrait Face */}
+      {/* 03 ABOUT: Robot Seated Behind Desk Facing Monitor with B&W 0/1 Binary Portrait Face */}
       <group
-        position={[-0.34, 0.36, -0.26]}
-        rotation={[0, 0.16, 0]}
+        position={[-0.65, 0.42, -0.34]}
+        rotation={[0, 0, 0]}
         onClick={(e) => {
           e.stopPropagation();
           onSelectHotspot('about');
         }}
       >
-        <mesh position={[0, -0.18, 0]} castShadow>
-          <boxGeometry args={[0.28, 0.3, 0.2]} />
+        <mesh position={[0, -0.2, 0]} castShadow>
+          <boxGeometry args={[0.28, 0.34, 0.2]} />
           <meshStandardMaterial color="#dcd9e2" roughness={0.55} />
         </mesh>
         {[-0.19, 0.19].map((ax, i) => (
-          <mesh key={i} position={[ax, -0.16, 0.1]} rotation={[0.5, 0, 0]} castShadow>
-            <boxGeometry args={[0.075, 0.08, 0.24]} />
+          <mesh key={i} position={[ax, -0.2, 0.11]} rotation={[0.45, 0, 0]} castShadow>
+            <boxGeometry args={[0.075, 0.08, 0.26]} />
             <meshStandardMaterial color="#2a2d3d" roughness={0.5} />
           </mesh>
         ))}
-        <mesh position={[0, 0.24, 0]} castShadow>
-          <boxGeometry args={[0.48, 0.38, 0.28]} />
+        <mesh position={[0, 0.26, 0]} castShadow>
+          <boxGeometry args={[0.46, 0.36, 0.26]} />
           <meshStandardMaterial color="#222536" roughness={0.5} />
         </mesh>
-        <mesh position={[0, 0.24, 0.143]}>
-          <planeGeometry args={[0.4, 0.29]} />
+        <mesh position={[0, 0.26, 0.133]}>
+          <planeGeometry args={[0.39, 0.28]} />
           <meshStandardMaterial
             map={textures.robotFace}
             emissive="#ffffff"
@@ -507,29 +509,29 @@ export function DeskObjects({
           />
         </mesh>
         {[-0.12, 0.12].map((ax, idx) => (
-          <mesh key={idx} position={[ax, 0.49, 0]} rotation={[0, 0, idx === 0 ? 0.15 : -0.15]}>
+          <mesh key={idx} position={[ax, 0.5, 0]} rotation={[0, 0, idx === 0 ? 0.15 : -0.15]}>
             <cylinderGeometry args={[0.008, 0.008, 0.14, 8]} />
             <meshStandardMaterial color="#2a2d3d" metalness={0.6} />
           </mesh>
         ))}
       </group>
 
-      {/* Pink Articulated Desk Lamp */}
-      <group position={[-1.42, 0.04, -0.12]}>
+      {/* Pink Articulated Desk Lamp (clear of monitor edge) */}
+      <group position={[-1.58, 0.04, -0.16]}>
         <mesh position={[0, 0.015, 0]} castShadow>
-          <cylinderGeometry args={[0.1, 0.11, 0.028, 14]} />
+          <cylinderGeometry args={[0.09, 0.1, 0.028, 14]} />
           <meshStandardMaterial color="#242636" />
         </mesh>
-        <mesh position={[0.02, 0.24, 0.02]} rotation={[0, 0, -0.14]} castShadow>
+        <mesh position={[0.01, 0.24, 0.02]} rotation={[0, 0, -0.08]} castShadow>
           <cylinderGeometry args={[0.014, 0.014, 0.46, 8]} />
           <meshStandardMaterial color="#1d1f2c" metalness={0.5} />
         </mesh>
-        <mesh position={[0.12, 0.48, 0.06]} rotation={[0, 0, 0.55]} castShadow>
-          <coneGeometry args={[0.13, 0.17, 16, 1, true]} />
+        <mesh position={[0.05, 0.48, 0.05]} rotation={[0, 0, 0.48]} castShadow>
+          <coneGeometry args={[0.12, 0.16, 16, 1, true]} />
           <meshStandardMaterial color="#d96b96" side={THREE.DoubleSide} roughness={0.45} />
         </mesh>
-        <mesh position={[0.1, 0.42, 0.06]}>
-          <sphereGeometry args={[0.036, 10, 10]} />
+        <mesh position={[0.04, 0.42, 0.05]}>
+          <sphereGeometry args={[0.032, 10, 10]} />
           <meshStandardMaterial color="#ffd6a5" emissive="#ffc68c" emissiveIntensity={2.8} />
         </mesh>
       </group>
