@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { motion } from 'framer-motion';
-import { ArrowUpRight, Box, GitBranch, Layers, MapPin } from 'lucide-react';
+import { ArrowUpRight, Box, GitBranch, Layers, MapPin, Volume2, VolumeX } from 'lucide-react';
 import { useIstClock } from '../hooks/useIstClock';
 import { NAV_SECTIONS, type SectionId, type ViewMode } from '../types/portfolio';
 
@@ -9,6 +9,8 @@ interface HudShellProps {
   onSelectSection: (section: SectionId) => void;
   viewMode: ViewMode;
   onToggleViewMode: () => void;
+  soundEnabled: boolean;
+  onToggleSound: () => void;
   children: ReactNode;
 }
 
@@ -17,6 +19,8 @@ export function HudShell({
   onSelectSection,
   viewMode,
   onToggleViewMode,
+  soundEnabled,
+  onToggleSound,
   children,
 }: HudShellProps) {
   const { dateLabel, timeLabel } = useIstClock();
@@ -86,6 +90,32 @@ export function HudShell({
                 <span>Flat View</span>
               </>
             )}
+          </button>
+
+          <button
+            type="button"
+            onClick={onToggleSound}
+            aria-pressed={soundEnabled}
+            aria-label={soundEnabled ? 'Mute desk audio' : 'Unmute desk audio'}
+            title={soundEnabled ? 'Sound on (click to mute)' : 'Sound muted (click to unmute)'}
+            className="crt-hud flex h-9 items-center gap-2 rounded-hud px-3 font-mono text-[11px] uppercase tracking-[0.12em] text-dusk-text shadow-hud transition hover:border-dusk-pink/60"
+          >
+            {soundEnabled ? (
+              <Volume2 className="h-3.5 w-3.5 text-dusk-pink" />
+            ) : (
+              <VolumeX className="h-3.5 w-3.5 text-dusk-dim" />
+            )}
+            <span className="flex h-3 items-end gap-[2px]" aria-hidden="true">
+              {[0.55, 0.95, 0.7, 0.45].map((height, idx) => (
+                <span
+                  key={idx}
+                  className={`w-[2px] rounded-full transition-all duration-200 ${
+                    soundEnabled ? 'bg-dusk-pink' : 'bg-dusk-dim/50'
+                  }`}
+                  style={{ height: soundEnabled ? `${Math.round(height * 12)}px` : '3px' }}
+                />
+              ))}
+            </span>
           </button>
         </div>
       </header>
