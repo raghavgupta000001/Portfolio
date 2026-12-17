@@ -129,15 +129,18 @@ export function jsonResponse(
   status = 200,
   extraHeaders: Record<string, string> = {}
 ): Response {
+  const headers = new Headers({
+    'content-type': 'application/json; charset=utf-8',
+    'cache-control': 'no-store, no-cache, must-revalidate',
+    pragma: 'no-cache',
+    expires: '0',
+  });
+  for (const [key, value] of Object.entries(extraHeaders)) {
+    headers.set(key, value);
+  }
   return new Response(JSON.stringify(data), {
     status,
-    headers: {
-      'content-type': 'application/json; charset=utf-8',
-      'cache-control': 'no-store, no-cache, must-revalidate',
-      pragma: 'no-cache',
-      expires: '0',
-      ...extraHeaders,
-    },
+    headers,
   });
 }
 

@@ -203,7 +203,18 @@ export function usePortfolioData(): PortfolioDataState {
     }
 
     void load();
-    return () => controller.abort();
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        void load();
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
+    return () => {
+      controller.abort();
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
   }, []);
 
   return state;
