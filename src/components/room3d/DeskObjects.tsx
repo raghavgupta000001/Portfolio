@@ -12,6 +12,8 @@ import {
   createMonitorBackTexture,
   createPaneledWallTexture,
   createPegboardTexture,
+  createPhoneTexture,
+  createPosterTexture,
   createPrimaryMonitorTexture,
   createRobotBinaryFaceTexture,
   createRugTexture,
@@ -308,6 +310,10 @@ export function DeskObjects({
       robotFace: createRobotBinaryFaceTexture(),
       window: createDuskWindowTexture(),
       pegboard: createPegboardTexture(),
+      phone: createPhoneTexture(),
+      posterMountain: createPosterTexture('mountain'),
+      posterSunset: createPosterTexture('sunset'),
+      posterCity: createPosterTexture('city'),
     };
   }, []);
 
@@ -746,7 +752,7 @@ export function DeskObjects({
       <group position={PEGBOARD_POS}>
         {/* Soft Cool-White Halo Glow Panel behind Pegboard */}
         <mesh position={[0, 0, -0.04]}>
-          <planeGeometry args={[5.28, 3.08]} />
+          <planeGeometry args={[4.72, 2.98]} />
           <meshStandardMaterial
             color="#dfe6ff"
             emissive="#dfe6ff"
@@ -759,7 +765,7 @@ export function DeskObjects({
 
         {/* Pegboard Perforated Board */}
         <mesh castShadow receiveShadow>
-          <boxGeometry args={[4.92, 2.73, 0.08]} />
+          <boxGeometry args={[4.48, 2.68, 0.08]} />
           <meshStandardMaterial map={textures.pegboard} roughness={0.78} />
         </mesh>
 
@@ -778,11 +784,122 @@ export function DeskObjects({
         ))}
       </group>
 
-      {/* Minimal Phone Target Marker Stand on right side of desk (detailed phone added in next pass) */}
-      <mesh
-        position={[2.25, 1.62, 0.35]}
+      {/* ======================== DETAILED DESK ACCESSORIES ======================== */}
+      {/* Articulated Pink Desk Lamp (bulb lands near [-1.92, 3.45, -0.75] matching key pointLight) */}
+      <group position={[-2.48, 1.59, -0.75]}>
+        {/* Heavy Round Base */}
+        <mesh position={[0, 0.04, 0]} castShadow receiveShadow>
+          <cylinderGeometry args={[0.32, 0.35, 0.08, 24]} />
+          <meshStandardMaterial color="#2b2e36" roughness={0.45} metalness={0.35} />
+        </mesh>
+        {/* Lower Stem */}
+        <mesh position={[-0.08, 0.56, 0]} rotation={[0, 0, 0.16]} castShadow>
+          <cylinderGeometry args={[0.042, 0.048, 1.05, 12]} />
+          <meshStandardMaterial color="#2b2e36" roughness={0.45} metalness={0.4} />
+        </mesh>
+        {/* Elbow Joint */}
+        <mesh position={[-0.17, 1.06, 0]} castShadow>
+          <sphereGeometry args={[0.075, 14, 14]} />
+          <meshStandardMaterial color="#e6c38d" metalness={0.6} roughness={0.3} />
+        </mesh>
+        {/* Upper Arm reaching to [-1.92, 3.45, -0.75] */}
+        <mesh position={[0.18, 1.49, 0]} rotation={[0, 0, -0.66]} castShadow>
+          <cylinderGeometry args={[0.036, 0.042, 1.08, 12]} />
+          <meshStandardMaterial color="#2b2e36" roughness={0.45} metalness={0.4} />
+        </mesh>
+        {/* Pink Lamp Shade + Warm Bulb */}
+        <group position={[0.56, 1.88, 0]} rotation={[0, 0, -0.45]}>
+          <mesh castShadow>
+            <coneGeometry args={[0.34, 0.44, 24, 1, true]} />
+            <meshStandardMaterial
+              color="#ff9ebb"
+              emissive="#ff7ea8"
+              emissiveIntensity={0.22}
+              roughness={0.36}
+              side={THREE.DoubleSide}
+            />
+          </mesh>
+          <mesh position={[0, 0.22, 0]} castShadow>
+            <cylinderGeometry args={[0.07, 0.09, 0.12, 16]} />
+            <meshStandardMaterial color="#2b2e36" roughness={0.45} />
+          </mesh>
+          <mesh position={[0, -0.04, 0]}>
+            <sphereGeometry args={[0.1, 16, 16]} />
+            <meshStandardMaterial
+              color="#ffd59a"
+              emissive="#ffd59a"
+              emissiveIntensity={2.8}
+            />
+          </mesh>
+        </group>
+      </group>
+
+      {/* Ceramic Coffee Mug */}
+      <group position={[-1.78, 1.59, -0.18]}>
+        <mesh position={[0, 0.14, 0]} castShadow receiveShadow>
+          <cylinderGeometry args={[0.135, 0.125, 0.28, 20]} />
+          <meshStandardMaterial color="#efe6d8" roughness={0.42} />
+        </mesh>
+        <mesh position={[0, 0.265, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+          <circleGeometry args={[0.115, 18]} />
+          <meshStandardMaterial color="#3c2618" roughness={0.25} />
+        </mesh>
+        <mesh position={[-0.145, 0.14, 0]} rotation={[0, Math.PI / 2, 0]} castShadow>
+          <torusGeometry args={[0.075, 0.022, 10, 18, Math.PI]} />
+          <meshStandardMaterial color="#efe6d8" roughness={0.42} />
+        </mesh>
+      </group>
+
+      {/* Hardcover Notebook & Stylus Pen */}
+      <group position={[-1.42, 1.615, 0.44]} rotation={[0, 0.15, 0]}>
+        <mesh castShadow receiveShadow>
+          <boxGeometry args={[0.66, 0.048, 0.88]} />
+          <meshStandardMaterial color="#272934" roughness={0.62} />
+        </mesh>
+        <mesh position={[0.01, 0.026, 0]}>
+          <boxGeometry args={[0.6, 0.012, 0.82]} />
+          <meshStandardMaterial color="#eee6d8" roughness={0.8} />
+        </mesh>
+        <mesh position={[-0.29, 0.026, 0]}>
+          <boxGeometry args={[0.06, 0.014, 0.88]} />
+          <meshStandardMaterial color="#ff9ebb" roughness={0.45} />
+        </mesh>
+        <mesh position={[0.14, 0.042, 0.06]} rotation={[Math.PI / 2, 0, -0.35]} castShadow>
+          <cylinderGeometry args={[0.018, 0.018, 0.56, 12]} />
+          <meshStandardMaterial color="#d9c6a3" metalness={0.45} roughness={0.35} />
+        </mesh>
+      </group>
+
+      {/* Pastel Sticky Notes */}
+      <mesh position={[-2.18, 1.596, 0.58]} rotation={[-Math.PI / 2, 0, -0.18]} receiveShadow>
+        <planeGeometry args={[0.3, 0.3]} />
+        <meshStandardMaterial color="#f2d35b" roughness={0.85} />
+      </mesh>
+      <mesh position={[-2.02, 1.597, 0.88]} rotation={[-Math.PI / 2, 0, 0.12]} receiveShadow>
+        <planeGeometry args={[0.28, 0.28]} />
+        <meshStandardMaterial color="#f7a1c4" roughness={0.85} />
+      </mesh>
+
+      {/* Pen Cup & Accent Tools */}
+      <group position={[2.32, 1.59, -0.78]}>
+        <mesh position={[0, 0.16, 0]} castShadow receiveShadow>
+          <cylinderGeometry args={[0.125, 0.115, 0.32, 16]} />
+          <meshStandardMaterial color="#2a2d37" roughness={0.5} />
+        </mesh>
+        <mesh position={[-0.03, 0.34, 0.02]} rotation={[0.1, 0, 0.12]} castShadow>
+          <cylinderGeometry args={[0.018, 0.018, 0.28, 10]} />
+          <meshStandardMaterial color="#f0a35e" roughness={0.4} />
+        </mesh>
+        <mesh position={[0.04, 0.35, -0.02]} rotation={[-0.08, 0, -0.14]} castShadow>
+          <cylinderGeometry args={[0.018, 0.018, 0.3, 10]} />
+          <meshStandardMaterial color="#ff9ebb" roughness={0.4} />
+        </mesh>
+      </group>
+
+      {/* Detailed Phone Hotspot on Right Edge of Desk */}
+      <group
+        position={[2.25, 1.615, 0.35]}
         rotation={[0, 0.98, 0]}
-        castShadow
         onClick={(e) => {
           if (!contactClickable) return;
           e.stopPropagation();
@@ -797,9 +914,389 @@ export function DeskObjects({
           document.body.style.cursor = 'auto';
         }}
       >
-        <boxGeometry args={[0.42, 0.045, 0.78]} />
-        <meshStandardMaterial color="#181922" metalness={0.45} roughness={0.35} />
-      </mesh>
+        <mesh castShadow receiveShadow>
+          <boxGeometry args={[0.5, 0.045, 0.94]} />
+          <meshStandardMaterial color="#181922" metalness={0.5} roughness={0.32} />
+        </mesh>
+        <mesh position={[0, 0.025, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+          <planeGeometry args={[0.44, 0.86]} />
+          <meshStandardMaterial
+            map={textures.phone}
+            emissive="#ffffff"
+            emissiveMap={textures.phone}
+            emissiveIntensity={1.05}
+            roughness={0.22}
+          />
+        </mesh>
+      </group>
+
+      {/* ======================== LEFT WALL: POSTERS & LED BOOKSHELF ======================== */}
+      {[
+        { z: -2.15, tex: textures.posterMountain },
+        { z: -0.3, tex: textures.posterSunset },
+        { z: 1.55, tex: textures.posterCity },
+      ].map((poster, i) => (
+        <group key={i} position={[-6.46, 5.75, poster.z]} rotation={[0, Math.PI / 2, 0]}>
+          {/* Charcoal Outer Frame */}
+          <mesh castShadow receiveShadow>
+            <boxGeometry args={[1.44, 1.82, 0.06]} />
+            <meshStandardMaterial color="#23252c" roughness={0.55} />
+          </mesh>
+          {/* Matte Cream Mount */}
+          <mesh position={[0, 0, 0.032]}>
+            <planeGeometry args={[1.28, 1.66]} />
+            <meshStandardMaterial color="#e8dfd3" roughness={0.85} />
+          </mesh>
+          {/* Poster Artwork */}
+          <mesh position={[0, 0, 0.036]}>
+            <planeGeometry args={[1.08, 1.44]} />
+            <meshStandardMaterial map={poster.tex} roughness={0.62} />
+          </mesh>
+        </group>
+      ))}
+
+      {/* Floating Left-Wall Bookshelf + Under-Shelf Warm Glow */}
+      <group position={[-6.02, 3.1, -0.3]}>
+        <mesh castShadow receiveShadow>
+          <boxGeometry args={[0.95, 0.12, 4.2]} />
+          <meshStandardMaterial color="#6e6d72" roughness={0.7} />
+        </mesh>
+        {/* Warm LED Light Strip underneath */}
+        <mesh position={[0.1, -0.065, 0]}>
+          <boxGeometry args={[0.14, 0.02, 3.9]} />
+          <meshStandardMaterial
+            color="#ffb070"
+            emissive="#ffb070"
+            emissiveIntensity={2.0}
+          />
+        </mesh>
+
+        {/* Books Row */}
+        {[
+          { z: -1.65, h: 0.72, t: 0.14, d: 0.56, color: '#d87a80', tilt: 0 },
+          { z: -1.49, h: 0.66, t: 0.12, d: 0.54, color: '#e2b563', tilt: 0 },
+          { z: -1.34, h: 0.76, t: 0.15, d: 0.58, color: '#5c7f71', tilt: 0 },
+          { z: -1.16, h: 0.64, t: 0.13, d: 0.52, color: '#7a7594', tilt: 0.08 },
+          { z: -0.62, h: 0.7, t: 0.14, d: 0.56, color: '#b56e65', tilt: 0 },
+          { z: -0.45, h: 0.68, t: 0.13, d: 0.54, color: '#d9c4aa', tilt: 0 },
+          { z: -0.29, h: 0.75, t: 0.15, d: 0.58, color: '#455068', tilt: 0 },
+        ].map((book, idx) => (
+          <mesh
+            key={idx}
+            position={[0.05, 0.06 + book.h / 2, book.z]}
+            rotation={[book.tilt, 0, 0]}
+            castShadow
+            receiveShadow
+          >
+            <boxGeometry args={[book.d, book.h, book.t]} />
+            <meshStandardMaterial color={book.color} roughness={0.68} />
+          </mesh>
+        ))}
+
+        {/* Small Succulent Ceramic Planter on Shelf */}
+        <group position={[0.05, 0.06, 1.25]}>
+          <mesh position={[0, 0.14, 0]} castShadow receiveShadow>
+            <cylinderGeometry args={[0.2, 0.16, 0.28, 16]} />
+            <meshStandardMaterial color="#e6dfd7" roughness={0.55} />
+          </mesh>
+          <mesh position={[0, 0.34, 0]} castShadow>
+            <dodecahedronGeometry args={[0.17, 0]} />
+            <meshStandardMaterial color="#588c6e" roughness={0.65} />
+          </mesh>
+          <mesh position={[0.09, 0.32, 0.06]} castShadow>
+            <dodecahedronGeometry args={[0.11, 0]} />
+            <meshStandardMaterial color="#6da683" roughness={0.65} />
+          </mesh>
+        </group>
+      </group>
+
+      {/* ======================== BACK-LEFT BEANBAG + SLEEPING CAT ======================== */}
+      <group position={[-4.65, 0, 1.65]}>
+        {/* Sculpted Dusty-Pink Beanbag */}
+        <mesh position={[0, 0.58, 0]} scale={[1.15, 0.76, 1.15]} castShadow receiveShadow>
+          <sphereGeometry args={[1.05, 24, 18]} />
+          <meshStandardMaterial color="#c97f7c" roughness={0.88} />
+        </mesh>
+        <mesh position={[-0.38, 0.96, -0.35]} rotation={[0.4, 0.5, -0.2]} scale={[0.9, 0.58, 0.7]} castShadow>
+          <sphereGeometry args={[0.72, 20, 16]} />
+          <meshStandardMaterial color="#be7471" roughness={0.88} />
+        </mesh>
+        {/* Striped Folded Throw Blanket */}
+        <mesh position={[0.38, 0.86, 0.42]} rotation={[0.22, -0.4, -0.35]} castShadow>
+          <boxGeometry args={[0.92, 0.16, 0.64]} />
+          <meshStandardMaterial color="#e9dfd6" roughness={0.88} />
+        </mesh>
+        <mesh position={[0.38, 0.88, 0.42]} rotation={[0.22, -0.4, -0.35]}>
+          <boxGeometry args={[0.93, 0.06, 0.24]} />
+          <meshStandardMaterial color="#e07a9a" roughness={0.85} />
+        </mesh>
+
+        {/* Sleeping White Cat Curled Up on Beanbag */}
+        <group position={[-0.08, 1.24, 0.06]} rotation={[0, 0.45, 0]}>
+          <mesh scale={[1.25, 0.68, 0.95]} castShadow>
+            <sphereGeometry args={[0.28, 18, 14]} />
+            <meshStandardMaterial color="#ede9ef" roughness={0.72} />
+          </mesh>
+          {/* Cat Head + Triangular Ears */}
+          <mesh position={[0.28, 0.09, 0.08]} castShadow>
+            <sphereGeometry args={[0.17, 16, 14]} />
+            <meshStandardMaterial color="#f2eef4" roughness={0.7} />
+          </mesh>
+          <mesh position={[0.26, 0.25, 0.0]} rotation={[0.15, 0, -0.2]} castShadow>
+            <coneGeometry args={[0.06, 0.12, 4]} />
+            <meshStandardMaterial color="#f2eef4" roughness={0.7} />
+          </mesh>
+          <mesh position={[0.26, 0.25, 0.16]} rotation={[-0.15, 0, -0.2]} castShadow>
+            <coneGeometry args={[0.06, 0.12, 4]} />
+            <meshStandardMaterial color="#f2eef4" roughness={0.7} />
+          </mesh>
+          {/* Curled Tail */}
+          <mesh position={[-0.18, 0.02, 0.22]} rotation={[Math.PI / 2, 0, 0.4]} castShadow>
+            <torusGeometry args={[0.16, 0.045, 8, 16, Math.PI * 1.1]} />
+            <meshStandardMaterial color="#ede9ef" roughness={0.72} />
+          </mesh>
+        </group>
+      </group>
+
+      {/* ======================== CABINET + PINK-RING SPEAKER + DJ DECK ======================== */}
+      <group position={[4.05, 0, -4.08]}>
+        {/* Tapered Cabinet Feet */}
+        {[
+          [-0.92, 0.08, -0.22],
+          [0.92, 0.08, -0.22],
+          [-0.92, 0.08, 0.22],
+          [0.92, 0.08, 0.22],
+        ].map((pos, idx) => (
+          <mesh key={idx} position={pos as [number, number, number]} castShadow>
+            <cylinderGeometry args={[0.04, 0.028, 0.16, 10]} />
+            <meshStandardMaterial color="#1d1e26" roughness={0.5} />
+          </mesh>
+        ))}
+
+        {/* Matte Navy-Charcoal Credenza Body */}
+        <mesh position={[0, 0.62, 0]} castShadow receiveShadow>
+          <boxGeometry args={[2.16, 0.94, 0.64]} />
+          <meshStandardMaterial color="#2a2c38" roughness={0.65} />
+        </mesh>
+        {/* Cabinet Door Panels & Brass Handles */}
+        <mesh position={[-0.52, 0.62, 0.326]} receiveShadow>
+          <boxGeometry args={[1.0, 0.84, 0.02]} />
+          <meshStandardMaterial color="#313342" roughness={0.6} />
+        </mesh>
+        <mesh position={[0.52, 0.62, 0.326]} receiveShadow>
+          <boxGeometry args={[1.0, 0.84, 0.02]} />
+          <meshStandardMaterial color="#313342" roughness={0.6} />
+        </mesh>
+        <mesh position={[-0.12, 0.66, 0.35]}>
+          <boxGeometry args={[0.035, 0.22, 0.03]} />
+          <meshStandardMaterial color="#b8925a" metalness={0.7} roughness={0.3} />
+        </mesh>
+        <mesh position={[0.12, 0.66, 0.35]}>
+          <boxGeometry args={[0.035, 0.22, 0.03]} />
+          <meshStandardMaterial color="#b8925a" metalness={0.7} roughness={0.3} />
+        </mesh>
+
+        {/* Studio Monitor Speaker with Neon Pink Woofer Ring (y = 1.09..) */}
+        <group position={[-0.72, 1.42, 0.02]}>
+          <mesh castShadow receiveShadow>
+            <boxGeometry args={[0.42, 0.66, 0.38]} />
+            <meshStandardMaterial color="#1d1e25" roughness={0.45} />
+          </mesh>
+          <mesh position={[0, -0.09, 0.195]}>
+            <torusGeometry args={[0.13, 0.016, 12, 24]} />
+            <meshStandardMaterial color="#ff9ebb" emissive="#ff9ebb" emissiveIntensity={1.5} />
+          </mesh>
+          <mesh position={[0, -0.09, 0.192]}>
+            <circleGeometry args={[0.12, 20]} />
+            <meshStandardMaterial color="#111218" roughness={0.35} />
+          </mesh>
+          <mesh position={[0, 0.17, 0.195]}>
+            <torusGeometry args={[0.06, 0.012, 10, 20]} />
+            <meshStandardMaterial color="#ff9ebb" emissive="#ff9ebb" emissiveIntensity={1.3} />
+          </mesh>
+        </group>
+
+        {/* Compact DJ Controller / Mixer */}
+        <group position={[0.32, 1.15, 0.04]}>
+          <mesh castShadow receiveShadow>
+            <boxGeometry args={[1.04, 0.11, 0.52]} />
+            <meshStandardMaterial color="#1b1c24" roughness={0.4} metalness={0.35} />
+          </mesh>
+          {/* Twin Jog Platters with Warm/Pink Glowing Rings */}
+          {[-0.31, 0.31].map((px, idx) => (
+            <group key={idx} position={[px, 0.062, 0]}>
+              <mesh rotation={[-Math.PI / 2, 0, 0]}>
+                <cylinderGeometry args={[0.155, 0.155, 0.02, 20]} />
+                <meshStandardMaterial color="#2c2e39" metalness={0.5} roughness={0.3} />
+              </mesh>
+              <mesh position={[0, 0.012, 0]} rotation={[Math.PI / 2, 0, 0]}>
+                <torusGeometry args={[0.148, 0.011, 8, 24]} />
+                <meshStandardMaterial
+                  color={idx === 0 ? '#ffb070' : '#ff9ebb'}
+                  emissive={idx === 0 ? '#ffb070' : '#ff9ebb'}
+                  emissiveIntensity={1.4}
+                />
+              </mesh>
+            </group>
+          ))}
+          {/* Center Mixer Faders */}
+          <mesh position={[0, 0.065, 0.05]}>
+            <boxGeometry args={[0.2, 0.02, 0.34]} />
+            <meshStandardMaterial color="#2d303c" roughness={0.4} />
+          </mesh>
+        </group>
+      </group>
+
+      {/* ======================== HOMELAB RACK + LAPTOP + WHITE ROUTER ======================== */}
+      <group position={[6.25, 0, -3.72]}>
+        {/* 4 Upright Dark Steel Posts */}
+        {[
+          [-0.66, 1.2, -0.4],
+          [0.66, 1.2, -0.4],
+          [-0.66, 1.2, 0.4],
+          [0.66, 1.2, 0.4],
+        ].map((pos, idx) => (
+          <mesh key={idx} position={pos as [number, number, number]} castShadow>
+            <boxGeometry args={[0.06, 2.4, 0.06]} />
+            <meshStandardMaterial color="#22242b" metalness={0.6} roughness={0.4} />
+          </mesh>
+        ))}
+        {/* Shelf Trays */}
+        {[0.24, 1.0, 1.76, 2.38].map((yPos, idx) => (
+          <mesh key={idx} position={[0, yPos, 0]} castShadow receiveShadow>
+            <boxGeometry args={[1.38, 0.06, 0.86]} />
+            <meshStandardMaterial color="#292b34" roughness={0.55} />
+          </mesh>
+        ))}
+
+        {/* Bottom Tier: 2U Server / Switch + Mint Status LEDs */}
+        <group position={[0, 0.46, 0.02]}>
+          <mesh castShadow receiveShadow>
+            <boxGeometry args={[1.18, 0.38, 0.68]} />
+            <meshStandardMaterial color="#191b22" roughness={0.45} metalness={0.4} />
+          </mesh>
+          <mesh position={[-0.42, 0.06, 0.345]}>
+            <boxGeometry args={[0.14, 0.035, 0.015]} />
+            <meshStandardMaterial color="#a6f0c8" emissive="#a6f0c8" emissiveIntensity={1.8} />
+          </mesh>
+          <mesh position={[-0.22, 0.06, 0.345]}>
+            <boxGeometry args={[0.08, 0.035, 0.015]} />
+            <meshStandardMaterial color="#f0a35e" emissive="#f0a35e" emissiveIntensity={1.5} />
+          </mesh>
+        </group>
+
+        {/* Middle Tier: NAS / Compute Node */}
+        <group position={[0, 1.24, 0.02]}>
+          <mesh castShadow receiveShadow>
+            <boxGeometry args={[1.12, 0.42, 0.66]} />
+            <meshStandardMaterial color="#20222c" roughness={0.5} />
+          </mesh>
+          <mesh position={[0.38, 0, 0.336]}>
+            <boxGeometry args={[0.12, 0.24, 0.015]} />
+            <meshStandardMaterial color="#a6f0c8" emissive="#a6f0c8" emissiveIntensity={1.1} />
+          </mesh>
+        </group>
+
+        {/* Top Tier (`y = 1.79`): Silver Homelab Laptop + White Dual-Antenna Router */}
+        <group position={[-0.24, 1.81, 0.04]} rotation={[0, 0.18, 0]}>
+          <mesh castShadow>
+            <boxGeometry args={[0.58, 0.03, 0.42]} />
+            <meshStandardMaterial color="#7e828f" metalness={0.55} roughness={0.35} />
+          </mesh>
+          <mesh position={[0, 0.2, -0.2]} rotation={[-0.26, 0, 0]} castShadow>
+            <boxGeometry args={[0.58, 0.38, 0.024]} />
+            <meshStandardMaterial color="#6e7280" metalness={0.55} roughness={0.35} />
+          </mesh>
+          <mesh position={[0, 0.2, -0.185]} rotation={[-0.26, 0, 0]}>
+            <planeGeometry args={[0.52, 0.32]} />
+            <meshStandardMaterial color="#182230" emissive="#76a8c8" emissiveIntensity={0.45} />
+          </mesh>
+        </group>
+
+        {/* White Wi-Fi Router */}
+        <group position={[0.38, 1.86, 0.02]}>
+          <mesh castShadow>
+            <boxGeometry args={[0.38, 0.12, 0.28]} />
+            <meshStandardMaterial color="#e4e4e6" roughness={0.4} />
+          </mesh>
+          <mesh position={[-0.12, 0.22, -0.08]} castShadow>
+            <cylinderGeometry args={[0.016, 0.02, 0.36, 10]} />
+            <meshStandardMaterial color="#d2d3d8" roughness={0.45} />
+          </mesh>
+          <mesh position={[0.12, 0.22, -0.08]} castShadow>
+            <cylinderGeometry args={[0.016, 0.02, 0.36, 10]} />
+            <meshStandardMaterial color="#d2d3d8" roughness={0.45} />
+          </mesh>
+          <mesh position={[0, 0.01, 0.145]}>
+            <boxGeometry args={[0.18, 0.025, 0.012]} />
+            <meshStandardMaterial color="#a6f0c8" emissive="#a6f0c8" emissiveIntensity={1.6} />
+          </mesh>
+        </group>
+      </group>
+
+      {/* ======================== MONSTERA PLANT + SOFA CORNER ======================== */}
+      {/* Monstera Plant in White Pot + Wood Stand */}
+      <group position={[8.65, 0, -3.04]}>
+        <mesh position={[0, 0.24, 0]} castShadow>
+          <cylinderGeometry args={[0.42, 0.48, 0.48, 12, 1, true]} />
+          <meshStandardMaterial color="#6a4e3b" roughness={0.75} side={THREE.DoubleSide} />
+        </mesh>
+        <mesh position={[0, 0.78, 0]} castShadow receiveShadow>
+          <cylinderGeometry args={[0.54, 0.46, 0.78, 22]} />
+          <meshStandardMaterial color="#ece9e2" roughness={0.5} />
+        </mesh>
+        <mesh position={[0, 1.15, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+          <circleGeometry args={[0.48, 20]} />
+          <meshStandardMaterial color="#3b2b20" roughness={0.95} />
+        </mesh>
+
+        {/* Stylized Fanning Monstera Stems & Leaves */}
+        {[
+          { rx: 0.45, ry: 0.2, rz: 0.35, h: 1.05, s: 1.05 },
+          { rx: -0.35, ry: 1.4, rz: -0.4, h: 1.25, s: 1.15 },
+          { rx: 0.3, ry: 2.5, rz: -0.32, h: 1.15, s: 1.0 },
+          { rx: -0.42, ry: 3.7, rz: 0.25, h: 0.95, s: 0.92 },
+          { rx: 0.22, ry: 4.9, rz: 0.45, h: 1.18, s: 1.08 },
+          { rx: -0.1, ry: 5.7, rz: -0.18, h: 1.38, s: 0.98 },
+        ].map((leaf, idx) => (
+          <group key={idx} position={[0, 1.12, 0]} rotation={[0, leaf.ry, 0]}>
+            <mesh position={[0.14, leaf.h * 0.48, 0]} rotation={[0, 0, -0.28]} castShadow>
+              <cylinderGeometry args={[0.024, 0.032, leaf.h, 8]} />
+              <meshStandardMaterial color="#427255" roughness={0.7} />
+            </mesh>
+            <mesh
+              position={[0.38, leaf.h * 0.94, 0]}
+              rotation={[leaf.rx, 0, leaf.rz]}
+              scale={[leaf.s * 1.15, 0.08, leaf.s * 0.92]}
+              castShadow
+            >
+              <sphereGeometry args={[0.42, 14, 10]} />
+              <meshStandardMaterial color={idx % 2 === 0 ? '#3b6e52' : '#4b8364'} roughness={0.58} />
+            </mesh>
+          </group>
+        ))}
+      </group>
+
+      {/* Sofa Edge Corner on Far Right */}
+      <group position={[9.05, 0, 1.45]}>
+        <mesh position={[0, 0.46, 0]} castShadow receiveShadow>
+          <boxGeometry args={[2.1, 0.88, 3.2]} />
+          <meshStandardMaterial color="#7a7d87" roughness={0.86} />
+        </mesh>
+        <mesh position={[0.72, 1.12, 0]} castShadow receiveShadow>
+          <boxGeometry args={[0.62, 1.18, 3.2]} />
+          <meshStandardMaterial color="#6e717b" roughness={0.86} />
+        </mesh>
+        <mesh position={[0, 0.95, -1.42]} castShadow receiveShadow>
+          <boxGeometry args={[2.1, 0.72, 0.36]} />
+          <meshStandardMaterial color="#737680" roughness={0.86} />
+        </mesh>
+        {/* Warm Terracotta-Pink Throw Pillow */}
+        <mesh position={[0.25, 1.12, -0.82]} rotation={[0.25, -0.3, -0.35]} castShadow>
+          <boxGeometry args={[0.28, 0.68, 0.72]} />
+          <meshStandardMaterial color="#c97f7c" roughness={0.85} />
+        </mesh>
+      </group>
 
       {/* Floating Hotspot Diamonds */}
       {ROOM_HOTSPOTS.map((hotspot) => (

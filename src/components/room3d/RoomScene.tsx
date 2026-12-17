@@ -118,7 +118,7 @@ export default function RoomScene({
 
         {/* Pegboard Reading Light */}
         <pointLight
-          position={[4.06, 4.4, -2.5]}
+          position={[4.85, 4.4, -2.5]}
           intensity={dockedSection === 'experience' ? 5.5 : 1.6}
           distance={7}
           decay={2}

@@ -14,7 +14,7 @@ export interface RoomHotspot {
 }
 
 // Exact reference-scale world coordinates (floor y = 0, back wall z = -4.45, left wall x = -6.5)
-export const PEGBOARD_POS: [number, number, number] = [4.06, 4.0, -4.37];
+export const PEGBOARD_POS: [number, number, number] = [4.85, 4.0, -4.37];
 
 export const DEFAULT_ROOM_CAMERA: CameraPose = {
   position: [8.85, 6.35, 9.4],
@@ -23,7 +23,7 @@ export const DEFAULT_ROOM_CAMERA: CameraPose = {
 
 export function getPegboardBadgeLocalX(index: number, total: number): number {
   if (total <= 1) return 0;
-  const span = Math.min(3.5, (total - 1) * 0.96);
+  const span = Math.min(3.15, (total - 1) * 0.94);
   const step = span / (total - 1);
   return -span / 2 + index * step;
 }
@@ -33,7 +33,7 @@ export function getExperienceBadgeCamera(index: number, total: number): CameraPo
   const worldX = PEGBOARD_POS[0] + localX;
   const badgeY = PEGBOARD_POS[1] - 0.25;
   return {
-    position: [worldX, badgeY + 0.06, -1.25],
+    position: [worldX, badgeY + 0.06, -0.85],
     target: [worldX, badgeY, PEGBOARD_POS[2] + 0.06],
   };
 }
@@ -53,7 +53,7 @@ export const ROOM_HOTSPOTS: RoomHotspot[] = [
     section: 'experience',
     index: '02',
     label: 'Experience · Pegboard',
-    markerPos: [4.06, 5.75, -4.3],
+    markerPos: [4.85, 5.75, -4.3],
     camera: getExperienceBadgeCamera(0, 4),
   },
   {
