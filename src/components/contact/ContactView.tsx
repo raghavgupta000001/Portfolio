@@ -153,8 +153,8 @@ export function ContactView({ profile, onNavigate, onInteract }: ContactViewProp
               </div>
               <div className="mt-4">
                 <div className="font-dot text-sm font-bold text-white">linkedin</div>
-                <div className="truncate font-sans text-[10px] text-[#8c8c92]">
-                  /in/{profile.handle}
+                <div className="break-all font-sans text-[10px] leading-tight text-[#8c8c92]">
+                  {profile.handle}
                 </div>
               </div>
             </a>

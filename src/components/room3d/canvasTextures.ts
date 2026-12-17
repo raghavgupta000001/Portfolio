@@ -118,13 +118,33 @@ export function createDuskWindowTexture(): THREE.CanvasTexture {
       }
     });
 
-    // Foreground low-poly warm-lit dusk roofs
-    ctx.fillStyle = '#a46b5c';
-    ctx.fillRect(190, 370, 240, 142);
-    ctx.fillStyle = '#d38c6e';
-    ctx.fillRect(360, 345, 290, 167);
+    // Foreground low-poly dusk buildings with rooftop parapets & warm lit windows
+    ctx.fillStyle = '#4f374b';
+    ctx.fillRect(190, 368, 175, 144);
+    ctx.fillStyle = '#6c495a';
+    ctx.fillRect(190, 368, 175, 10);
+    ctx.fillStyle = '#5e3f52';
+    ctx.fillRect(378, 342, 240, 170);
+    ctx.fillStyle = '#8b5c65';
+    ctx.fillRect(378, 342, 240, 12);
     ctx.fillStyle = '#241b2f';
-    ctx.fillRect(0, 410, 210, 102);
+    ctx.fillRect(0, 410, 200, 102);
+
+    // Lit windows on foreground buildings
+    for (let wy = 392; wy < 495; wy += 24) {
+      for (let wx = 208; wx < 345; wx += 26) {
+        if ((wx + wy) % 3 !== 0) {
+          ctx.fillStyle = 'rgba(255, 214, 155, 0.65)';
+          ctx.fillRect(wx, wy, 12, 12);
+        }
+      }
+      for (let wx = 396; wx < 596; wx += 26) {
+        if ((wx * 2 + wy) % 4 !== 0) {
+          ctx.fillStyle = 'rgba(255, 205, 148, 0.55)';
+          ctx.fillRect(wx, wy - 20, 12, 12);
+        }
+      }
+    }
 
     // Palm tree silhouettes
     const palms = [
@@ -235,6 +255,22 @@ export function createBadgeTexture(
     ctx.fillStyle = '#17121c';
     for (let x = 36; x < w - 36; x += 6) {
       ctx.fillRect(x, 224, x % 12 === 0 ? 3 : 2, 28);
+    }
+  });
+}
+
+export function createPegboardTexture(): THREE.CanvasTexture {
+  return makeTexture(512, 256, (ctx, w, h) => {
+    ctx.fillStyle = '#1b1d2b';
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.fillStyle = '#0c0d14';
+    for (let y = 16; y < h - 8; y += 18) {
+      for (let x = 16; x < w - 8; x += 18) {
+        ctx.beginPath();
+        ctx.arc(x, y, 2.8, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
   });
 }

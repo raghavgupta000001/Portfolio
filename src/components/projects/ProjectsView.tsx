@@ -350,7 +350,7 @@ function ProjectTile({
       </div>
 
       {/* Live Preview Canvas */}
-      <div className="h-[150px] w-full overflow-hidden bg-[#0b0d15]">
+      <div className="h-[172px] w-full overflow-hidden bg-[#0b0d15]">
         <ProjectPreview project={project} videoUrl={project.videoUrl} />
       </div>
 

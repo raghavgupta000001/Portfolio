@@ -159,12 +159,12 @@ export function ExperienceView({
                     style={{ backfaceVisibility: 'hidden' }}
                   >
                     {/* Top Colored Header */}
-                    <div className={`${badge.headerBg} px-3 pb-3 pt-2.5 text-center text-white`}>
-                      <div className="mx-auto mb-2 h-2 w-10 rounded-full bg-[#161826]/70" />
-                      <div className="truncate font-sans text-sm font-bold tracking-[-0.01em]">
+                    <div className={`${badge.headerBg} px-3 pb-2.5 pt-2 text-center text-white`}>
+                      <div className="mx-auto mb-1.5 h-2 w-10 rounded-full bg-[#161826]/70" />
+                      <div className="line-clamp-2 min-h-[2.25rem] font-sans text-xs font-bold leading-snug tracking-[-0.01em]">
                         {badge.org}
                       </div>
-                      <div className="mt-0.5 font-mono text-[9px] uppercase tracking-[0.14em] opacity-85">
+                      <div className="mt-0.5 font-mono text-[9px] uppercase tracking-[0.12em] opacity-85">
                         {badge.category === 'work' ? 'work experience' : 'responsibility'}
                       </div>
                     </div>
@@ -208,11 +208,11 @@ export function ExperienceView({
                     }}
                   >
                     <div>
-                      <div className="flex items-center justify-between border-b border-white/10 pb-2">
-                        <span className="truncate font-mono text-[10px] uppercase tracking-[0.1em] text-dusk-pink">
+                      <div className="flex flex-col gap-0.5 border-b border-white/10 pb-2">
+                        <span className="truncate font-mono text-[10px] uppercase tracking-[0.08em] text-dusk-pink">
                           {badge.org}
                         </span>
-                        <span className="font-mono text-[9px] text-dusk-amber">
+                        <span className="whitespace-nowrap font-mono text-[9px] text-dusk-amber">
                           {badge.period}
                         </span>
                       </div>

@@ -17,6 +17,7 @@ export default {
           pink: '#ff9ebb',
           pinkSoft: '#ffb3cb',
           pinkInk: '#17121c',
+          screenInk: '#1b1f33',
           amber: '#f0a35e',
           teal: '#8fd3c1',
           text: '#f4e7e2',

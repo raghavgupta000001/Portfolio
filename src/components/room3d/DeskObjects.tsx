@@ -7,6 +7,7 @@ import {
   createBadgeTexture,
   createDuskWindowTexture,
   createMonitorBackTexture,
+  createPegboardTexture,
   createPhoneTexture,
   createPosterTexture,
   createPrimaryMonitorTexture,
@@ -61,11 +62,11 @@ function HotspotMarker({
         }}
         onPointerOut={() => setHovered(false)}
       >
-        <octahedronGeometry args={[0.058, 0]} />
+        <octahedronGeometry args={[0.036, 0]} />
         <meshStandardMaterial
           color={hovered ? '#ffb3cb' : '#ff9ebb'}
           emissive="#ff9ebb"
-          emissiveIntensity={hovered ? 2.4 : 1.5}
+          emissiveIntensity={hovered ? 2.2 : 1.35}
           roughness={0.2}
         />
       </mesh>
@@ -92,6 +93,7 @@ export function DeskObjects({ dockedSection, onSelectHotspot }: DeskObjectsProps
       monitorBack: createMonitorBackTexture(),
       monitorFront: createPrimaryMonitorTexture(),
       window: createDuskWindowTexture(),
+      pegboard: createPegboardTexture(),
       posterMountain: createPosterTexture('mountain'),
       posterSunset: createPosterTexture('sunset'),
       phone: createPhoneTexture(),
@@ -110,6 +112,7 @@ export function DeskObjects({ dockedSection, onSelectHotspot }: DeskObjectsProps
       textures.monitorBack.dispose();
       textures.monitorFront.dispose();
       textures.window.dispose();
+      textures.pegboard.dispose();
       textures.posterMountain.dispose();
       textures.posterSunset.dispose();
       textures.phone.dispose();
@@ -120,7 +123,7 @@ export function DeskObjects({ dockedSection, onSelectHotspot }: DeskObjectsProps
   const badgeSpecs = [
     { x: -0.46, color: '#dc2626', rot: 0.03 },
     { x: -0.23, color: '#0d9488', rot: -0.02 },
-    { x: 0, color: '#27272a', rot: 0.01 },
+    { x: 0, color: '#f0a35e', rot: 0.01 },
     { x: 0.23, color: '#2563eb', rot: -0.03 },
     { x: 0.46, color: '#7c3aed', rot: 0.02 },
   ];
@@ -289,12 +292,12 @@ export function DeskObjects({ dockedSection, onSelectHotspot }: DeskObjectsProps
           onSelectHotspot('projects');
         }}
       >
-        {/* Stand */}
-        <mesh position={[0, -0.22, 0.06]} castShadow>
-          <boxGeometry args={[0.08, 0.36, 0.06]} />
+        {/* Stand connecting cleanly under bottom bezel (never blocks PROJECTS text) */}
+        <mesh position={[0, -0.34, 0]} castShadow>
+          <boxGeometry args={[0.08, 0.12, 0.06]} />
           <meshStandardMaterial color="#151722" metalness={0.5} />
         </mesh>
-        <mesh position={[0, -0.39, 0.06]} receiveShadow>
+        <mesh position={[0, -0.39, 0]} receiveShadow>
           <boxGeometry args={[0.36, 0.02, 0.2]} />
           <meshStandardMaterial color="#191b28" metalness={0.4} />
         </mesh>
@@ -453,15 +456,19 @@ export function DeskObjects({ dockedSection, onSelectHotspot }: DeskObjectsProps
           onSelectHotspot('experience');
         }}
       >
-        {/* Backlit Halo */}
-        <mesh position={[0, 0, -0.02]}>
-          <planeGeometry args={[1.48, 0.78]} />
-          <meshBasicMaterial color="#d8e0ff" />
+        {/* Soft Backlit Halo */}
+        <mesh position={[0, 0, -0.022]}>
+          <planeGeometry args={[1.44, 0.74]} />
+          <meshStandardMaterial
+            color="#4a5578"
+            emissive="#6474a8"
+            emissiveIntensity={0.45}
+          />
         </mesh>
-        {/* Dark Pegboard */}
+        {/* Perforated Dark Pegboard */}
         <mesh castShadow>
-          <boxGeometry args={[1.38, 0.68, 0.03]} />
-          <meshStandardMaterial color="#171925" roughness={0.75} />
+          <boxGeometry args={[1.38, 0.68, 0.028]} />
+          <meshStandardMaterial map={textures.pegboard} roughness={0.78} />
         </mesh>
         {/* 5 Hanging Lanyard Badges */}
         {badgeSpecs.map((spec, idx) => (

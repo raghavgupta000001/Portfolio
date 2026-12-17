@@ -92,4 +92,8 @@
     background-image: radial-gradient(rgba(255, 255, 255, 0.12) 1.5px, transparent 1.7px);
     background-size: 16px 16px;
   }
+
+  .font-dot {
+    font-family: 'Doto', 'Space Mono', ui-monospace, monospace;
+  }
 }
