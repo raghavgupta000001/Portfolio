@@ -85,7 +85,8 @@ function mapProjects(apiProjects: ApiProject[]): ProjectItem[] {
 
 function mapExperience(
   rows: ApiExperience[],
-  category: 'work' | 'responsibility'
+  category: 'work' | 'responsibility',
+  location: string
 ): ExperienceEntry[] {
   return rows
     .filter((row) => row.category === category)
@@ -97,7 +98,7 @@ function mapExperience(
         row.startDate === row.endDate
           ? row.startDate
           : `${row.startDate} — ${row.endDate}`,
-      location: PROFILE.location,
+      location,
       summary: '',
       highlights: row.highlights,
       tags: [],
@@ -156,27 +157,38 @@ export function usePortfolioData(): PortfolioDataState {
     async function load() {
       try {
         const response = await fetch('/api/portfolio', {
+          cache: 'no-store',
           signal: controller.signal,
-          headers: { accept: 'application/json' },
+          headers: {
+            accept: 'application/json',
+            'cache-control': 'no-cache',
+            pragma: 'no-cache',
+          },
         });
         if (!response.ok) return;
 
         const data = (await response.json()) as ApiPortfolioResponse;
-        const projects =
-          data.projects && data.projects.length > 0 ? mapProjects(data.projects) : PROJECTS;
-        const apiExp = data.experience ?? [];
-        const work =
-          apiExp.filter((e) => e.category === 'work').length > 0
-            ? mapExperience(apiExp, 'work')
-            : WORK_EXPERIENCE;
-        const responsibility =
-          apiExp.filter((e) => e.category === 'responsibility').length > 0
-            ? mapExperience(apiExp, 'responsibility')
-            : RESPONSIBILITY_EXPERIENCE;
+        const apiProjects = Array.isArray(data.projects) ? data.projects : [];
+        const apiExp = Array.isArray(data.experience) ? data.experience : [];
+        const apiProfile =
+          data.profile && typeof data.profile === 'object' ? data.profile : {};
+
+        const hasLiveD1Data =
+          apiProjects.length > 0 ||
+          apiExp.length > 0 ||
+          Object.keys(apiProfile).length > 0;
+
+        if (!hasLiveD1Data) return;
+
         const profile =
-          data.profile && Object.keys(data.profile).length > 0
-            ? mapProfile(data.profile)
-            : PROFILE;
+          Object.keys(apiProfile).length > 0 ? mapProfile(apiProfile) : PROFILE;
+        const projects = mapProjects(apiProjects);
+        const work = mapExperience(apiExp, 'work', profile.location);
+        const responsibility = mapExperience(
+          apiExp,
+          'responsibility',
+          profile.location
+        );
 
         setState({
           projects,

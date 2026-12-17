@@ -281,6 +281,7 @@ function PortfolioApp() {
         onSelectSection={handleSelectSection}
         viewMode={viewMode}
         onToggleViewMode={handleToggleViewMode}
+        profile={profile}
         canUse3d={canUse3d}
         showBackToRoom={viewMode === '3d' && dockedSection !== null}
         onBackToRoom={handleBackToRoom}
@@ -309,6 +310,7 @@ function PortfolioApp() {
               {visibleSection === 'projects' && (
                 <ProjectsView
                   projects={projects}
+                  profile={profile}
                   visitorCount={visitorCount}
                   onInteract={() => playClick('soft')}
                 />

@@ -34,6 +34,7 @@ export async function adminRequest<T>(
   options: RequestInit = {}
 ): Promise<T> {
   const response = await fetch(url, {
+    cache: 'no-store',
     ...options,
     credentials: 'include',
     headers: {
@@ -42,11 +43,14 @@ export async function adminRequest<T>(
     },
   });
 
+  const rawText = await response.text();
   let data: unknown = null;
-  try {
-    data = await response.json();
-  } catch {
-    data = null;
+  if (rawText) {
+    try {
+      data = JSON.parse(rawText);
+    } catch {
+      data = null;
+    }
   }
 
   if (!response.ok) {
@@ -60,6 +64,6 @@ export async function adminRequest<T>(
     throw new Error(errMsg);
   }
 
-  return data as T;
+  return (data ?? {}) as T;
 }
 

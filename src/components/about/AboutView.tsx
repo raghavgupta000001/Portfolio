@@ -36,6 +36,17 @@ export function AboutView({ profile, onInteract }: AboutViewProps) {
   const binaryCanvasRef = useRef<HTMLCanvasElement | null>(null);
 
   useEffect(() => {
+    setMessages((prev) => {
+      if (prev.length === 1 && prev[0].id === 'welcome') {
+        const greeting = `Hey, I'm ${firstName}'s AI, the one that doesn't sleep. Ask me anything about him, and if you want the real ${firstName}, check his phone.`;
+        if (prev[0].text === greeting) return prev;
+        return [{ ...prev[0], text: greeting }];
+      }
+      return prev;
+    });
+  }, [firstName]);
+
+  useEffect(() => {
     const canvas = binaryCanvasRef.current;
     if (!canvas) return;
     let active = true;
@@ -54,6 +65,17 @@ export function AboutView({ profile, onInteract }: AboutViewProps) {
       active = false;
     };
   }, [tab]);
+
+  useEffect(() => {
+    setMessages((prev) => {
+      if (prev.length === 1 && prev[0].id === 'welcome') {
+        const greeting = `Hey, I'm ${firstName}'s AI, the one that doesn't sleep. Ask me anything about him, and if you want the real ${firstName}, check his phone.`;
+        if (prev[0].text === greeting) return prev;
+        return [{ ...prev[0], text: greeting }];
+      }
+      return prev;
+    });
+  }, [firstName]);
 
   useEffect(() => {
     const el = scrollRef.current;
@@ -77,13 +99,27 @@ export function AboutView({ profile, onInteract }: AboutViewProps) {
     try {
       const response = await fetch('/api/chat', {
         method: 'POST',
-        headers: { 'content-type': 'application/json' },
+        cache: 'no-store',
+        headers: { 'content-type': 'application/json', accept: 'application/json' },
         body: JSON.stringify({ message: trimmed }),
       });
-      const payload = (await response.json()) as ChatApiResponse;
+
+      const rawText = await response.text();
+      let payload: ChatApiResponse | null = null;
+      if (rawText) {
+        try {
+          payload = JSON.parse(rawText) as ChatApiResponse;
+        } catch {
+          payload = null;
+        }
+      }
+
+      if (!payload) {
+        throw new Error(`Invalid response from /api/chat (HTTP ${response.status})`);
+      }
 
       if (!response.ok || !payload.reply) {
-        throw new Error(payload.error || 'AI service unavailable');
+        throw new Error(payload.error || `AI service unavailable (HTTP ${response.status})`);
       }
 
       setMessages((prev) => [

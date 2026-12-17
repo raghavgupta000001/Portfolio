@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { ArrowDown, ArrowUp, Eye, EyeOff, Plus, Save, Trash2 } from 'lucide-react';
 import { adminRequest, type AdminProject, type NotifyFn } from './adminApi';
 
@@ -61,13 +61,15 @@ export function AdminProjectsTab({ notify }: AdminProjectsTabProps) {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState<ProjectFormState>(EMPTY_FORM);
+  const initializedRef = useRef(false);
 
   const loadProjects = useCallback(async () => {
     setLoading(true);
     try {
       const data = await adminRequest<{ projects: AdminProject[] }>('/api/admin/projects');
       setProjects(data.projects);
-      if (data.projects.length > 0 && form.id === null && !form.slug) {
+      if (!initializedRef.current && data.projects.length > 0) {
+        initializedRef.current = true;
         setForm(toFormState(data.projects[0]));
       }
     } catch (err) {
@@ -75,7 +77,7 @@ export function AdminProjectsTab({ notify }: AdminProjectsTabProps) {
     } finally {
       setLoading(false);
     }
-  }, [form.id, form.slug, notify]);
+  }, [notify]);
 
   useEffect(() => {
     void loadProjects();

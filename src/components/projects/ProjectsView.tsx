@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { AnimatePresence } from 'framer-motion';
 import { Wifi } from 'lucide-react';
+import type { PortfolioProfile } from '../../data/profile';
 import type { ProjectItem } from '../../data/projects';
 import { useIstClock } from '../../hooks/useIstClock';
 import { ProjectPreview } from './ProjectPreview';
@@ -8,6 +9,7 @@ import { ProjectWindow } from './ProjectWindow';
 
 interface ProjectsViewProps {
   projects: ProjectItem[];
+  profile: PortfolioProfile;
   visitorCount?: number | null;
   onInteract?: () => void;
 }
@@ -20,6 +22,7 @@ interface WindowState {
 
 export function ProjectsView({
   projects,
+  profile,
   visitorCount = null,
   onInteract,
 }: ProjectsViewProps) {
@@ -170,14 +173,14 @@ export function ProjectsView({
                   </div>
 
                   <div className="min-w-0 space-y-0.5 text-[10px]">
-                    <div className="font-bold text-dusk-pink">raghav@desk</div>
+                    <div className="font-bold text-dusk-pink">{profile.handle}</div>
                     <div>
                       <span className="text-dusk-dim">role </span>
                       <span className="text-dusk-inkText">Developer</span>
                     </div>
                     <div>
                       <span className="text-dusk-dim">based </span>
-                      <span className="text-dusk-inkText">Kota, India</span>
+                      <span className="text-dusk-inkText">{profile.location}</span>
                     </div>
                     <div>
                       <span className="text-dusk-dim">builds </span>
@@ -201,7 +204,7 @@ export function ProjectsView({
                     ))}
                   </div>
                   <div className="text-dusk-dim">
-                    raghav@desk ~ $ <span className="inline-block h-2.5 w-1.5 bg-dusk-pink align-middle" />
+                    {profile.handle} ~ $ <span className="inline-block h-2.5 w-1.5 bg-dusk-pink align-middle" />
                   </div>
                 </div>
               </div>

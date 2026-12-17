@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { Plus, Save, Trash2, X } from 'lucide-react';
 import { adminRequest, type AdminExperience, type NotifyFn } from './adminApi';
 
@@ -46,6 +46,7 @@ export function AdminExperienceTab({ notify }: AdminExperienceTabProps) {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState<ExperienceFormState>(EMPTY_FORM);
+  const initializedRef = useRef(false);
 
   const loadEntries = useCallback(async () => {
     setLoading(true);
@@ -54,7 +55,8 @@ export function AdminExperienceTab({ notify }: AdminExperienceTabProps) {
         '/api/admin/experience'
       );
       setEntries(data.experience);
-      if (data.experience.length > 0 && form.id === null && !form.role) {
+      if (!initializedRef.current && data.experience.length > 0) {
+        initializedRef.current = true;
         setForm(toFormState(data.experience[0]));
       }
     } catch (err) {
@@ -62,7 +64,7 @@ export function AdminExperienceTab({ notify }: AdminExperienceTabProps) {
     } finally {
       setLoading(false);
     }
-  }, [form.id, form.role, notify]);
+  }, [notify]);
 
   useEffect(() => {
     void loadEntries();

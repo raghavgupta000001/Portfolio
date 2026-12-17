@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { motion } from 'framer-motion';
 import { Box, ChevronLeft, ChevronRight, Download, Layers, Mouse, RotateCw } from 'lucide-react';
+import type { PortfolioProfile } from '../data/profile';
 import { useIstClock } from '../hooks/useIstClock';
 import { NAV_SECTIONS, type SectionId, type ViewMode } from '../types/portfolio';
 
@@ -9,6 +10,7 @@ interface HudShellProps {
   onSelectSection: (section: SectionId) => void;
   viewMode: ViewMode;
   onToggleViewMode: () => void;
+  profile: PortfolioProfile;
   canUse3d?: boolean;
   showBackToRoom?: boolean;
   onBackToRoom?: () => void;
@@ -39,6 +41,7 @@ export function HudShell({
   onSelectSection,
   viewMode,
   onToggleViewMode,
+  profile,
   canUse3d = true,
   showBackToRoom = false,
   onBackToRoom,
@@ -142,14 +145,14 @@ export function HudShell({
       {viewMode === '3d' && !showBackToRoom && (
         <div className="pointer-events-none fixed bottom-7 left-7 z-30 hidden flex-col gap-2 md:flex">
           <div className="font-sans text-[19px] font-bold uppercase leading-[0.9] tracking-[-0.035em] text-dusk-text drop-shadow-[0_2px_10px_rgba(15,18,32,0.8)]">
-            Raghav Gupta
+            {profile.name}
           </div>
           <div className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.2em] text-dusk-pink">
             <span className="relative flex h-[7px] w-[7px]" aria-hidden="true">
               <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-dusk-pink opacity-75" />
               <span className="relative inline-flex h-[7px] w-[7px] rounded-full bg-dusk-pink shadow-[0_0_8px_#ff9ebb]" />
             </span>
-            <span>Developer · Kota, India</span>
+            <span>Developer · {profile.location}</span>
             <span className="text-dusk-muted">· {timeLabel} IST</span>
             {visitorCount !== null && (
               <span className="text-dusk-muted">· {visitorCount.toLocaleString()} visits</span>
