@@ -2,6 +2,7 @@ export interface Env {
   DB?: D1Database;
   PORTFOLIO_KV?: KVNamespace;
   GEMINI_API_KEY?: string;
+  ADMIN_PASSWORD?: string;
 }
 
 export interface ProjectRow {
