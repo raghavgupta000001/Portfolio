@@ -15,8 +15,40 @@ import { readSessionFlag, SESSION_KEYS, writeSessionFlag } from './utils/session
 import { isSmallViewport, supportsWebGL } from './utils/webgl';
 
 const RoomScene = lazy(() => import('./components/room3d/RoomScene'));
+const AdminPage = lazy(() => import('./components/admin/AdminPage'));
+
+function isAdminPath(): boolean {
+  if (typeof window === 'undefined') return false;
+  return window.location.pathname.replace(/\/+$/, '') === '/admin';
+}
 
 export default function App() {
+  const [adminRoute, setAdminRoute] = useState<boolean>(() => isAdminPath());
+
+  useEffect(() => {
+    const onPopState = () => setAdminRoute(isAdminPath());
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  if (adminRoute) {
+    return (
+      <Suspense
+        fallback={
+          <div className="flex min-h-screen items-center justify-center font-mono text-xs uppercase tracking-[0.16em] text-dusk-muted">
+            loading admin dashboard...
+          </div>
+        }
+      >
+        <AdminPage />
+      </Suspense>
+    );
+  }
+
+  return <PortfolioApp />;
+}
+
+function PortfolioApp() {
   const [webglReady, setWebglReady] = useState<boolean>(() => supportsWebGL());
   const [smallViewport, setSmallViewport] = useState<boolean>(() => isSmallViewport());
   const canUse3d = webglReady && !smallViewport;
