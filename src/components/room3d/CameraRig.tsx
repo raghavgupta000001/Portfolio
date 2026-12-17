@@ -1,0 +1,71 @@
+import { useEffect, useRef } from 'react';
+import { OrbitControls } from '@react-three/drei';
+import { useFrame, useThree } from '@react-three/fiber';
+import * as THREE from 'three';
+import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
+import type { SectionId } from '../../types/portfolio';
+import { DEFAULT_ROOM_CAMERA, ROOM_HOTSPOTS } from './hotspots';
+
+interface CameraRigProps {
+  dockedSection: SectionId | null;
+}
+
+export function CameraRig({ dockedSection }: CameraRigProps) {
+  const controlsRef = useRef<OrbitControlsImpl | null>(null);
+  const { camera } = useThree();
+
+  const desiredPos = useRef(new THREE.Vector3(...DEFAULT_ROOM_CAMERA.position));
+  const desiredTarget = useRef(new THREE.Vector3(...DEFAULT_ROOM_CAMERA.target));
+  const isLerping = useRef(false);
+
+  useEffect(() => {
+    const hotspot = dockedSection
+      ? ROOM_HOTSPOTS.find((h) => h.section === dockedSection)
+      : null;
+
+    const nextPose = hotspot ? hotspot.camera : DEFAULT_ROOM_CAMERA;
+    desiredPos.current.set(...nextPose.position);
+    desiredTarget.current.set(...nextPose.target);
+    isLerping.current = true;
+  }, [dockedSection]);
+
+  useFrame((_, delta) => {
+    const controls = controlsRef.current;
+    if (!controls || !isLerping.current) return;
+
+    const step = 1 - Math.exp(-5.5 * Math.min(delta, 0.05));
+    camera.position.lerp(desiredPos.current, step);
+    controls.target.lerp(desiredTarget.current, step);
+    controls.update();
+
+    const posDist = camera.position.distanceTo(desiredPos.current);
+    const targetDist = controls.target.distanceTo(desiredTarget.current);
+    if (posDist < 0.015 && targetDist < 0.015) {
+      camera.position.copy(desiredPos.current);
+      controls.target.copy(desiredTarget.current);
+      controls.update();
+      isLerping.current = false;
+    }
+  });
+
+  return (
+    <OrbitControls
+      ref={controlsRef}
+      makeDefault
+      enablePan={false}
+      enableDamping
+      dampingFactor={0.07}
+      enabled={dockedSection === null}
+      minDistance={1.6}
+      maxDistance={4.8}
+      minPolarAngle={Math.PI * 0.18}
+      maxPolarAngle={Math.PI * 0.48}
+      minAzimuthAngle={-Math.PI * 0.36}
+      maxAzimuthAngle={Math.PI * 0.42}
+      onStart={() => {
+        isLerping.current = false;
+      }}
+    />
+  );
+}
+

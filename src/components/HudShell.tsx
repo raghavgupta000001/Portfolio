@@ -5,10 +5,11 @@ import { useIstClock } from '../hooks/useIstClock';
 import { NAV_SECTIONS, type SectionId, type ViewMode } from '../types/portfolio';
 
 interface HudShellProps {
-  activeSection: SectionId;
+  activeSection: SectionId | null;
   onSelectSection: (section: SectionId) => void;
   viewMode: ViewMode;
   onToggleViewMode: () => void;
+  canUse3d?: boolean;
   soundEnabled: boolean;
   onToggleSound: () => void;
   children: ReactNode;
@@ -26,6 +27,7 @@ export function HudShell({
   onSelectSection,
   viewMode,
   onToggleViewMode,
+  canUse3d = true,
   soundEnabled,
   onToggleSound,
   children,
@@ -88,9 +90,14 @@ export function HudShell({
           <button
             type="button"
             onClick={onToggleViewMode}
+            disabled={!canUse3d && viewMode === 'flat'}
             aria-pressed={viewMode === 'flat'}
-            className="crt-hud flex h-8 items-center gap-1.5 rounded-hud px-2.5 font-mono text-[10px] uppercase tracking-[0.1em] text-dusk-text shadow-hud transition hover:border-dusk-pink/60 sm:h-9 sm:gap-2 sm:px-3.5 sm:text-[11px] sm:tracking-[0.12em]"
-            title="Switch between 3D Room and Flat View"
+            className="crt-hud flex h-8 items-center gap-1.5 rounded-hud px-2.5 font-mono text-[10px] uppercase tracking-[0.1em] text-dusk-text shadow-hud transition hover:border-dusk-pink/60 disabled:cursor-not-allowed disabled:opacity-50 sm:h-9 sm:gap-2 sm:px-3.5 sm:text-[11px] sm:tracking-[0.12em]"
+            title={
+              canUse3d
+                ? 'Switch between 3D Room and Flat View'
+                : '3D Room requires WebGL on a wider screen'
+            }
           >
             {viewMode === '3d' ? (
               <>
@@ -150,8 +157,8 @@ export function HudShell({
       </motion.header>
 
       {/* Main Content Stage */}
-      <main className="mx-auto flex w-full max-w-5xl flex-1 items-center justify-center px-3.5 pb-[calc(5.5rem+env(safe-area-inset-bottom))] pt-16 sm:px-6 sm:pb-28 sm:pt-24">
-        {children}
+      <main className="pointer-events-none mx-auto flex w-full max-w-5xl flex-1 items-center justify-center px-3.5 pb-[calc(5.5rem+env(safe-area-inset-bottom))] pt-16 sm:px-6 sm:pb-28 sm:pt-24">
+        <div className="pointer-events-auto flex w-full justify-center">{children}</div>
       </main>
 
       {/* Persistent Bottom HUD Dock */}
