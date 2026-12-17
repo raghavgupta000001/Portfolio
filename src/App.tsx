@@ -56,6 +56,7 @@ function PortfolioApp() {
   const [booted, setBooted] = useState<boolean>(() =>
     readSessionFlag(SESSION_KEYS.booted)
   );
+  const [hasDraggedRoom, setHasDraggedRoom] = useState(false);
   const [activeSection, setActiveSection] = useState<SectionId>('projects');
   const [dockedSection, setDockedSection] = useState<SectionId | null>(null);
   const [viewMode, setViewMode] = useState<ViewMode>(() => (canUse3d ? '3d' : 'flat'));
@@ -180,6 +181,7 @@ function PortfolioApp() {
             <RoomScene
               dockedSection={dockedSection}
               onSelectHotspot={handleSelectSection}
+              onUserDrag={() => setHasDraggedRoom(true)}
               onContextLost={fallbackToFlat}
             />
           </Suspense>
@@ -194,7 +196,9 @@ function PortfolioApp() {
         canUse3d={canUse3d}
         showBackToRoom={viewMode === '3d' && dockedSection !== null}
         onBackToRoom={handleBackToRoom}
-        showExploreHint={booted && viewMode === '3d' && dockedSection === null}
+        showExploreHint={
+          booted && viewMode === '3d' && dockedSection === null && !hasDraggedRoom
+        }
         visitorCount={visitorCount}
         soundEnabled={soundEnabled}
         onToggleSound={toggleSound}

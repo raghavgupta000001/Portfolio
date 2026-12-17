@@ -8,9 +8,10 @@ import { DEFAULT_ROOM_CAMERA, ROOM_HOTSPOTS } from './hotspots';
 
 interface CameraRigProps {
   dockedSection: SectionId | null;
+  onUserDrag?: () => void;
 }
 
-export function CameraRig({ dockedSection }: CameraRigProps) {
+export function CameraRig({ dockedSection, onUserDrag }: CameraRigProps) {
   const controlsRef = useRef<OrbitControlsImpl | null>(null);
   const { camera } = useThree();
 
@@ -33,7 +34,7 @@ export function CameraRig({ dockedSection }: CameraRigProps) {
     const controls = controlsRef.current;
     if (!controls || !isLerping.current) return;
 
-    const step = 1 - Math.exp(-5.5 * Math.min(delta, 0.05));
+    const step = 1 - Math.exp(-5.8 * Math.min(delta, 0.05));
     camera.position.lerp(desiredPos.current, step);
     controls.target.lerp(desiredTarget.current, step);
     controls.update();
@@ -55,19 +56,19 @@ export function CameraRig({ dockedSection }: CameraRigProps) {
       enablePan={false}
       enableDamping
       dampingFactor={0.065}
-      rotateSpeed={0.72}
+      rotateSpeed={0.68}
       zoomSpeed={0.75}
       enabled={dockedSection === null}
-      minDistance={1.75}
-      maxDistance={4.25}
-      minPolarAngle={Math.PI * 0.2}
-      maxPolarAngle={Math.PI * 0.45}
-      minAzimuthAngle={-Math.PI * 0.24}
-      maxAzimuthAngle={Math.PI * 0.36}
+      minDistance={1.9}
+      maxDistance={4.2}
+      minPolarAngle={Math.PI * 0.22}
+      maxPolarAngle={Math.PI * 0.44}
+      minAzimuthAngle={-Math.PI * 0.16}
+      maxAzimuthAngle={Math.PI * 0.34}
       onStart={() => {
         isLerping.current = false;
+        onUserDrag?.();
       }}
     />
   );
 }
-
