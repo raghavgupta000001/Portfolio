@@ -1,25 +1,31 @@
 import { useState } from 'react';
 import {
-  ArrowUpRight,
+  ArrowDown,
+  BatteryCharging,
   Check,
-  Clock,
   Copy,
-  FileText,
   GitBranch,
   Globe,
   Mail,
+  MessageSquare,
+  Phone,
+  Terminal,
+  Wifi,
 } from 'lucide-react';
 import type { PortfolioProfile } from '../../data/profile';
 import { useIstClock } from '../../hooks/useIstClock';
+import type { SectionId } from '../../types/portfolio';
 
 interface ContactViewProps {
   profile: PortfolioProfile;
+  onNavigate?: (section: SectionId) => void;
   onInteract?: () => void;
 }
 
-export function ContactView({ profile, onInteract }: ContactViewProps) {
+export function ContactView({ profile, onNavigate, onInteract }: ContactViewProps) {
   const { dateLabel, timeLabel } = useIstClock();
   const [copied, setCopied] = useState(false);
+  const shortTime = timeLabel.slice(0, 5);
 
   const handleCopyEmail = async () => {
     onInteract?.();
@@ -33,151 +39,182 @@ export function ContactView({ profile, onInteract }: ContactViewProps) {
   };
 
   return (
-    <section className="os-window-active w-full max-w-4xl overflow-hidden rounded-os shadow-os">
-      {/* OS Window Titlebar */}
-      <div className="flex h-9 items-center justify-between border-b border-black/40 bg-dusk-titlebar px-3.5">
-        <div className="flex items-center gap-2 font-mono text-[11px] tracking-[0.06em] text-dusk-inkText">
-          <Mail className="h-3.5 w-3.5 text-dusk-pink" />
-          <span>desk://contact.sys</span>
-        </div>
+    <section className="flex w-full justify-center">
+      {/* Nothing-OS Smartphone Bezel */}
+      <div className="w-full max-w-[330px] rounded-[36px] border-[6px] border-[#1f2230] bg-black p-4 text-[#f2f2f2] shadow-[0_28px_80px_rgba(0,0,0,0.9)]">
+        <div
+          className="flex flex-col gap-3 rounded-[26px] bg-black p-2"
+          style={{
+            backgroundImage: 'radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1.2px)',
+            backgroundSize: '11px 11px',
+          }}
+        >
+          {/* Phone Status Bar */}
+          <div className="flex items-center justify-between px-1 font-dot text-[11px] tracking-[0.06em] text-[#e9e3ef]">
+            <span>{shortTime}</span>
+            <span className="h-2.5 w-2.5 rounded-full bg-[#1a1a20] ring-1 ring-white/10" />
+            <div className="flex items-center gap-1.5 text-dusk-muted">
+              <Wifi className="h-3 w-3" />
+              <BatteryCharging className="h-3.5 w-3.5" />
+            </div>
+          </div>
 
-        <div className="flex items-center gap-1.5" aria-hidden="true">
-          <span className="h-2.5 w-2.5 rounded-full bg-[#3b3b50]" />
-          <span className="h-2.5 w-2.5 rounded-full bg-[#3b3b50]" />
-          <span className="h-2.5 w-2.5 rounded-full bg-dusk-pink/80" />
-        </div>
-      </div>
+          {/* Big Dot-Matrix Clock */}
+          <div className="mt-1 text-center">
+            <div className="font-dot text-[56px] font-extrabold leading-[0.9] tracking-[-0.02em] text-white tabular-nums">
+              {shortTime}
+            </div>
+            <div className="mt-2 flex items-center justify-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-[#8c8c92]">
+              <span className="h-1.5 w-1.5 rounded-full bg-dusk-pink" />
+              <span>
+                {dateLabel} · {profile.location.split(',')[0]}
+              </span>
+            </div>
+          </div>
 
-      {/* Dot-matrix / Phone-inspired Dusk Contact Surface */}
-      <div
-        className="bg-[#0b0d14] p-4 sm:p-7"
-        style={{
-          backgroundImage: 'radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1.2px)',
-          backgroundSize: '14px 14px',
-        }}
-      >
-        <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-dusk-pink">
-              // 04 contact
-            </p>
-            <h1 className="mt-1 font-sans text-2xl font-bold tracking-[-0.03em] text-dusk-text sm:text-3xl">
-              Let&apos;s build something sharp
+          {/* Identity */}
+          <div className="mt-1">
+            <h1 className="font-dot text-[22px] font-bold leading-tight text-white">
+              {profile.name}
             </h1>
-          </div>
-          <span className="font-mono text-xs text-dusk-dim">{profile.domain}</span>
-        </div>
-
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {/* Live Local Time Tile */}
-          <div className="rounded-xl border border-white/10 bg-[#1b1b24]/95 p-4 sm:col-span-2 lg:col-span-1">
-            <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.14em] text-dusk-dim">
-              <span>local time</span>
-              <Clock className="h-3.5 w-3.5 text-dusk-amber" />
-            </div>
-            <div className="mt-3 font-mono text-2xl font-bold tabular-nums text-dusk-text">
-              {timeLabel} <span className="text-xs text-dusk-pink">IST</span>
-            </div>
-            <p className="mt-1 font-mono text-[11px] text-dusk-muted">
-              {dateLabel} · {profile.location}
+            <p className="mt-0.5 font-sans text-[11px] text-[#8c8c92]">
+              Developer in {profile.location}
             </p>
           </div>
 
-          {/* Email Tile */}
-          <div className="flex flex-col justify-between rounded-xl border border-white/10 bg-[#1b1b24]/95 p-4 sm:col-span-2">
-            <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.14em] text-dusk-dim">
-              <span>direct email</span>
-              <Mail className="h-3.5 w-3.5 text-dusk-pink" />
-            </div>
-
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+          {/* Nothing-OS Tiles Grid */}
+          <div className="grid grid-cols-2 gap-2.5">
+            {/* Full-width Email Tile */}
+            <div className="col-span-2 flex flex-col justify-between rounded-[18px] bg-[#1b1b1d] p-3.5">
+              <div className="flex items-center justify-between text-[#f2f2f2]">
+                <Mail className="h-4 w-4 text-dusk-pink" />
+                <button
+                  type="button"
+                  onClick={handleCopyEmail}
+                  aria-label="Copy email"
+                  className="flex items-center gap-1 rounded-full bg-[#262629] px-2 py-0.5 font-mono text-[9px] uppercase text-[#b9b2c4] transition hover:text-dusk-pink"
+                >
+                  {copied ? (
+                    <>
+                      <Check className="h-2.5 w-2.5 text-[#39ff88]" />
+                      <span>copied</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-2.5 w-2.5" />
+                      <span>copy</span>
+                    </>
+                  )}
+                </button>
+              </div>
               <a
                 href={`mailto:${profile.email}`}
                 onClick={() => onInteract?.()}
-                className="font-mono text-sm font-bold text-dusk-text transition hover:text-dusk-pink sm:text-base"
+                className="mt-2.5 block"
               >
-                {profile.email}
+                <div className="font-dot text-sm font-bold text-white">email</div>
+                <div className="truncate font-sans text-[11px] text-[#8c8c92] hover:text-dusk-pink">
+                  {profile.email}
+                </div>
               </a>
-
-              <button
-                type="button"
-                onClick={handleCopyEmail}
-                className="flex items-center gap-1.5 rounded-lg border border-white/15 bg-dusk-terminal px-3 py-1.5 font-mono text-[11px] text-dusk-inkText transition hover:border-dusk-pink/60 hover:text-dusk-pink"
-              >
-                {copied ? (
-                  <>
-                    <Check className="h-3.5 w-3.5 text-[#39ff88]" />
-                    <span>Copied</span>
-                  </>
-                ) : (
-                  <>
-                    <Copy className="h-3.5 w-3.5" />
-                    <span>Copy</span>
-                  </>
-                )}
-              </button>
             </div>
+
+            {/* GitHub Square Tile */}
+            <a
+              href={profile.githubUrl}
+              target="_blank"
+              rel="noreferrer"
+              onClick={() => onInteract?.()}
+              className="group flex flex-col justify-between rounded-[18px] bg-[#1b1b1d] p-3.5 transition hover:bg-[#262629]"
+            >
+              <div className="flex items-center justify-between">
+                <GitBranch className="h-4 w-4 text-dusk-teal" />
+                <span className="h-1.5 w-1.5 rounded-full bg-[#52525b] group-hover:bg-dusk-pink" />
+              </div>
+              <div className="mt-4">
+                <div className="font-dot text-sm font-bold text-white">github</div>
+                <div className="truncate font-sans text-[10px] text-[#8c8c92]">
+                  {profile.handle}
+                </div>
+              </div>
+            </a>
+
+            {/* LinkedIn Square Tile */}
+            <a
+              href={profile.linkedinUrl}
+              target="_blank"
+              rel="noreferrer"
+              onClick={() => onInteract?.()}
+              className="group flex flex-col justify-between rounded-[18px] bg-[#1b1b1d] p-3.5 transition hover:bg-[#262629]"
+            >
+              <div className="flex items-center justify-between">
+                <Globe className="h-4 w-4 text-dusk-amber" />
+                <span className="h-1.5 w-1.5 rounded-full bg-[#52525b] group-hover:bg-dusk-pink" />
+              </div>
+              <div className="mt-4">
+                <div className="font-dot text-sm font-bold text-white">linkedin</div>
+                <div className="truncate font-sans text-[10px] text-[#8c8c92]">
+                  /in/{profile.handle}
+                </div>
+              </div>
+            </a>
+
+            {/* Bright Pink cv.pdf Highlight Tile */}
+            <a
+              href={profile.cvUrl}
+              download="Raghav-Gupta-CV.pdf"
+              onClick={() => onInteract?.()}
+              className="col-span-2 flex items-center justify-between rounded-[18px] bg-dusk-pink px-4 py-3.5 text-[#17121c] transition hover:brightness-105"
+            >
+              <div>
+                <div className="font-dot text-sm font-extrabold">cv.pdf</div>
+                <div className="mt-0.5 font-sans text-[11px] opacity-85">
+                  Download my resume
+                </div>
+              </div>
+              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#17121c] text-dusk-pink">
+                <ArrowDown className="h-4 w-4" />
+              </span>
+            </a>
           </div>
 
-          {/* GitHub */}
-          <a
-            href={profile.githubUrl}
-            target="_blank"
-            rel="noreferrer"
-            onClick={() => onInteract?.()}
-            className="group flex flex-col justify-between rounded-xl border border-white/10 bg-[#1b1b24]/95 p-4 transition hover:border-dusk-pink/50"
-          >
-            <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.14em] text-dusk-dim">
-              <span>github</span>
-              <GitBranch className="h-3.5 w-3.5 text-dusk-teal" />
-            </div>
-            <div className="mt-4 flex items-center justify-between">
-              <span className="font-mono text-xs font-semibold text-dusk-inkText group-hover:text-dusk-pink">
-                @{profile.handle}
-              </span>
-              <ArrowUpRight className="h-4 w-4 text-dusk-dim transition group-hover:text-dusk-pink" />
-            </div>
-          </a>
+          {/* Bottom 4 Circular Quick Icons + Gesture Bar */}
+          <div className="mt-2 flex items-center justify-around">
+            <a
+              href={`mailto:${profile.email}`}
+              aria-label="Email Raghav"
+              className="flex h-10 w-10 items-center justify-center rounded-full bg-[#1b1b1d] text-[#d4d4d8] transition hover:bg-[#262629] hover:text-dusk-pink"
+            >
+              <Phone className="h-4 w-4" />
+            </a>
+            <button
+              type="button"
+              onClick={() => onNavigate?.('about')}
+              aria-label="Chat with Raghav's AI"
+              className="flex h-10 w-10 items-center justify-center rounded-full bg-[#1b1b1d] text-[#d4d4d8] transition hover:bg-[#262629] hover:text-dusk-pink"
+            >
+              <MessageSquare className="h-4 w-4" />
+            </button>
+            <a
+              href={profile.githubUrl}
+              target="_blank"
+              rel="noreferrer"
+              aria-label="Open GitHub"
+              className="flex h-10 w-10 items-center justify-center rounded-full bg-[#1b1b1d] text-[#d4d4d8] transition hover:bg-[#262629] hover:text-dusk-pink"
+            >
+              <Globe className="h-4 w-4" />
+            </a>
+            <button
+              type="button"
+              onClick={() => onNavigate?.('projects')}
+              aria-label="View Projects"
+              className="flex h-10 w-10 items-center justify-center rounded-full bg-[#1b1b1d] text-[#d4d4d8] transition hover:bg-[#262629] hover:text-dusk-pink"
+            >
+              <Terminal className="h-4 w-4" />
+            </button>
+          </div>
 
-          {/* LinkedIn */}
-          <a
-            href={profile.linkedinUrl}
-            target="_blank"
-            rel="noreferrer"
-            onClick={() => onInteract?.()}
-            className="group flex flex-col justify-between rounded-xl border border-white/10 bg-[#1b1b24]/95 p-4 transition hover:border-dusk-pink/50"
-          >
-            <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.14em] text-dusk-dim">
-              <span>linkedin</span>
-              <Globe className="h-3.5 w-3.5 text-dusk-amber" />
-            </div>
-            <div className="mt-4 flex items-center justify-between">
-              <span className="font-mono text-xs font-semibold text-dusk-inkText group-hover:text-dusk-pink">
-                /in/{profile.handle}
-              </span>
-              <ArrowUpRight className="h-4 w-4 text-dusk-dim transition group-hover:text-dusk-pink" />
-            </div>
-          </a>
-
-          {/* CV Highlight Card */}
-          <a
-            href={profile.cvUrl}
-            target="_blank"
-            rel="noreferrer"
-            onClick={() => onInteract?.()}
-            className="crt-pill group flex flex-col justify-between rounded-xl p-4 text-dusk-pinkInk shadow-pill transition hover:brightness-105 sm:col-span-2 lg:col-span-1"
-          >
-            <div className="flex items-center justify-between font-mono text-[10px] font-bold uppercase tracking-[0.14em]">
-              <span>curriculum vitae</span>
-              <FileText className="h-4 w-4" />
-            </div>
-            <div className="mt-4 flex items-center justify-between">
-              <span className="font-mono text-xs font-bold uppercase tracking-[0.08em]">
-                Open /resume.pdf
-              </span>
-              <ArrowUpRight className="h-4 w-4 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-            </div>
-          </a>
+          <div className="mx-auto mt-1 h-1 w-24 rounded-full bg-white/25" />
         </div>
       </div>
     </section>

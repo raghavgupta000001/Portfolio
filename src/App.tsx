@@ -218,7 +218,11 @@ function PortfolioApp() {
               className="pointer-events-auto relative z-10 flex w-full justify-center"
             >
               {visibleSection === 'projects' && (
-                <ProjectsView projects={projects} onInteract={() => playClick('soft')} />
+                <ProjectsView
+                  projects={projects}
+                  visitorCount={visitorCount}
+                  onInteract={() => playClick('soft')}
+                />
               )}
               {visibleSection === 'experience' && (
                 <ExperienceView
@@ -232,7 +236,11 @@ function PortfolioApp() {
                 <AboutView profile={profile} onInteract={() => playClick('soft')} />
               )}
               {visibleSection === 'contact' && (
-                <ContactView profile={profile} onInteract={() => playClick('soft')} />
+                <ContactView
+                  profile={profile}
+                  onNavigate={handleSelectSection}
+                  onInteract={() => playClick('soft')}
+                />
               )}
             </motion.div>
           )}

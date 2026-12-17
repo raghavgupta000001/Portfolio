@@ -129,10 +129,19 @@ export function ProjectWindow({
         </div>
       </div>
 
-      {/* Two-Pane Body */}
-      <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 overflow-y-auto bg-dusk-terminal/95 p-4 md:grid-cols-[1fr_1.35fr] md:p-5">
-        {/* Left Pane: Animated Preview / Optional Video */}
+      {/* Two-Pane Body (.case layout) */}
+      <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 overflow-y-auto bg-dusk-terminal/95 p-4 md:grid-cols-[1.25fr_1fr] md:p-5">
+        {/* Left Pane: Title + Tagline + Live Preview / Optional Video */}
         <div className="flex flex-col gap-3">
+          <div>
+            <h3 className="font-sans text-2xl font-bold tracking-[-0.03em] text-dusk-text sm:text-3xl">
+              {project.name}
+            </h3>
+            <p className="mt-1 text-xs leading-relaxed text-dusk-muted sm:text-sm">
+              {project.summary}
+            </p>
+          </div>
+
           <ProjectPreview project={project} videoUrl={project.videoUrl} />
 
           <div className="flex items-center justify-between gap-2 rounded-md border border-white/10 bg-dusk-surface/60 px-3 py-2 font-mono text-[11px]">
