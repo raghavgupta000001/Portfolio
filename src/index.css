@@ -1,0 +1,78 @@
+@import '@fontsource/space-grotesk/400.css';
+@import '@fontsource/space-grotesk/500.css';
+@import '@fontsource/space-grotesk/600.css';
+@import '@fontsource/space-grotesk/700.css';
+@import '@fontsource/space-mono/400.css';
+@import '@fontsource/space-mono/700.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --ink: #0f1220;
+  --ink-deep: #0b0e17;
+  --screen: #ff9ebb;
+  --screen-ink: #17121c;
+  --amber: #f0a35e;
+  --teal: #8fd3c1;
+  --text: #f4e7e2;
+  --muted: #b9b2c4;
+  --tv-edge: rgba(255, 158, 187, 0.2);
+  --tv-bg: linear-gradient(180deg, rgba(22, 26, 48, 0.86), rgba(12, 14, 28, 0.9));
+  --scan: repeating-linear-gradient(
+    0deg,
+    rgba(255, 255, 255, 0.035) 0px,
+    rgba(255, 255, 255, 0.035) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    min-height: 100%;
+  }
+
+  body {
+    font-family: 'Space Grotesk', system-ui, sans-serif;
+    background-color: var(--ink);
+    background-image:
+      radial-gradient(65% 75% at 85% 12%, rgba(255, 158, 187, 0.14), transparent 60%),
+      radial-gradient(55% 65% at 10% 95%, rgba(240, 163, 94, 0.11), transparent 65%),
+      linear-gradient(160deg, #131628 0%, #0f1220 55%, #0b0e17 100%);
+    background-attachment: fixed;
+    color: var(--text);
+  }
+}
+
+@layer components {
+  .crt-hud {
+    background: var(--scan), var(--tv-bg);
+    border: 1px solid var(--tv-edge);
+    backdrop-filter: blur(14px) saturate(1.3);
+    -webkit-backdrop-filter: blur(14px) saturate(1.3);
+  }
+
+  .crt-pill {
+    background:
+      var(--scan),
+      radial-gradient(ellipse at 50% 35%, #ffb3cb, #ff9ebb 72%);
+  }
+
+  .os-window {
+    background: #1a1a26;
+    border: 1.5px solid #2b2b3c;
+    box-shadow: 0 18px 40px -14px rgba(0, 0, 0, 0.8);
+  }
+
+  .os-window-active {
+    background:
+      linear-gradient(#1a1a26, #1a1a26) padding-box,
+      linear-gradient(135deg, #ff9ebb, #f0a35e, #8fd3c1) border-box;
+    border: 1.5px solid transparent;
+  }
+}
+
