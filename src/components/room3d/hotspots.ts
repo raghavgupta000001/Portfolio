@@ -66,10 +66,10 @@ export const ROOM_HOTSPOTS: RoomHotspot[] = [
     label: 'Projects · Monitor',
     markerPos: [0.195, 3.55, 0.6],
     camera: {
-      position: [0.195, 2.42, -0.92],
-      target: [0.195, 2.42, 0.554],
+      position: [0.195, 2.38, -0.98],
+      target: [0.195, 2.36, 0.554],
       up: [0, 1, 0],
-      fov: 54,
+      fov: 55,
     },
   },
   {
@@ -85,10 +85,10 @@ export const ROOM_HOTSPOTS: RoomHotspot[] = [
     label: 'About · Binary Robot',
     markerPos: [0.195, 3.92, -1.55],
     camera: {
-      position: [0.195, 2.91, 0.16],
-      target: [0.195, 2.91, -1.156],
+      position: [0.195, 2.86, 0.24],
+      target: [0.195, 2.86, -1.156],
       up: [0, 1, 0],
-      fov: 38,
+      fov: 40,
     },
   },
   {
@@ -97,10 +97,10 @@ export const ROOM_HOTSPOTS: RoomHotspot[] = [
     label: 'Contact · Phone',
     markerPos: [2.25, 2.15, 0.35],
     camera: {
-      position: [2.25, 3.25, 0.35],
-      target: [2.25, 1.64, 0.35],
+      position: [2.25, 3.38, 0.35],
+      target: [2.29, 1.64, 0.38],
       up: PHONE_SCREEN_UP,
-      fov: 36,
+      fov: 38,
     },
   },
 ];

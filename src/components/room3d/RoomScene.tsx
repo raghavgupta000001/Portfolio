@@ -149,7 +149,54 @@ function RoomLightingRig({
 interface CssScreenHosts {
   projects: HTMLDivElement;
   about: HTMLDivElement;
-  contact: HTMLDivElement;
+}
+
+interface ProjectedRect {
+  cx: number;
+  cy: number;
+  pw: number;
+  ph: number;
+}
+
+const PHONE_QUAT = new THREE.Quaternion().setFromEuler(
+  new THREE.Euler(0, PHONE_ROT_Y, 0)
+);
+const PHONE_ORIGIN = new THREE.Vector3(...PHONE_POS);
+const PHONE_CORNERS = [
+  new THREE.Vector3(-0.22, 0.025, -0.43),
+  new THREE.Vector3(0.22, 0.025, -0.43),
+  new THREE.Vector3(-0.22, 0.025, 0.43),
+  new THREE.Vector3(0.22, 0.025, 0.43),
+];
+
+function projectPhoneScreenRect(
+  camera: THREE.Camera,
+  width: number,
+  height: number
+): ProjectedRect {
+  camera.updateMatrixWorld();
+  let minX = Infinity;
+  let maxX = -Infinity;
+  let minY = Infinity;
+  let maxY = -Infinity;
+
+  const p = new THREE.Vector3();
+  for (const corner of PHONE_CORNERS) {
+    p.copy(corner).applyQuaternion(PHONE_QUAT).add(PHONE_ORIGIN).project(camera);
+    const sx = (p.x * 0.5 + 0.5) * width;
+    const sy = (-p.y * 0.5 + 0.5) * height;
+    if (sx < minX) minX = sx;
+    if (sx > maxX) maxX = sx;
+    if (sy < minY) minY = sy;
+    if (sy > maxY) maxY = sy;
+  }
+
+  return {
+    cx: (minX + maxX) / 2,
+    cy: (minY + maxY) / 2,
+    pw: Math.max(1, maxX - minX),
+    ph: Math.max(1, maxY - minY),
+  };
 }
 
 function createScreenElement(width: number, height: number): HTMLDivElement {
@@ -165,10 +212,12 @@ function Css3dBridge({
   containerRef,
   settledSection,
   onHostsReady,
+  onContactRect,
 }: {
   containerRef: MutableRefObject<HTMLDivElement | null>;
   settledSection: SectionId | null;
   onHostsReady: (hosts: CssScreenHosts) => void;
+  onContactRect: (rect: ProjectedRect | null) => void;
 }) {
   const { camera, size } = useThree();
   const rendererRef = useRef<CSS3DRenderer | null>(null);
@@ -176,8 +225,8 @@ function Css3dBridge({
     scene: THREE.Scene;
     projects: CSS3DObject;
     about: CSS3DObject;
-    contact: CSS3DObject;
   } | null>(null);
+  const lastRectRef = useRef<ProjectedRect | null>(null);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -211,33 +260,19 @@ function Css3dBridge({
     aboutObj.visible = false;
     cssScene.add(aboutObj);
 
-    // 04 Contact Phone Screen: world center [2.25, 1.64, 0.35], plane 0.44 x 0.86
-    const contactEl = createScreenElement(320, 625);
-    const contactObj = new CSS3DObject(contactEl);
-    contactObj.position.set(PHONE_POS[0], PHONE_POS[1] + 0.025, PHONE_POS[2]);
-    const phoneQuat = new THREE.Quaternion()
-      .setFromEuler(new THREE.Euler(0, PHONE_ROT_Y, 0))
-      .multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0)));
-    contactObj.quaternion.copy(phoneQuat);
-    contactObj.scale.set(0.44 / 320, 0.86 / 625, 1);
-    contactObj.visible = false;
-    cssScene.add(contactObj);
-
     objectsRef.current = {
       scene: cssScene,
       projects: projectsObj,
       about: aboutObj,
-      contact: contactObj,
     };
 
     onHostsReady({
       projects: projectsEl,
       about: aboutEl,
-      contact: contactEl,
     });
 
     return () => {
-      cssScene.remove(projectsObj, aboutObj, contactObj);
+      cssScene.remove(projectsObj, aboutObj);
       objectsRef.current = null;
       rendererRef.current = null;
       container.innerHTML = '';
@@ -254,10 +289,9 @@ function Css3dBridge({
     const objs = objectsRef.current;
     if (!objs) return;
 
-    const pairs: Array<['projects' | 'about' | 'contact', CSS3DObject]> = [
+    const pairs: Array<['projects' | 'about', CSS3DObject]> = [
       ['projects', objs.projects],
       ['about', objs.about],
-      ['contact', objs.contact],
     ];
 
     for (const [key, obj] of pairs) {
@@ -265,14 +299,35 @@ function Css3dBridge({
       obj.visible = active;
       obj.element.style.pointerEvents = active ? 'auto' : 'none';
     }
-  }, [settledSection]);
+
+    if (settledSection !== 'contact') {
+      lastRectRef.current = null;
+      onContactRect(null);
+    }
+  }, [onContactRect, settledSection]);
 
   // Runs at default priority 0 AFTER CameraRig so camera matrix matches WebGL frame-for-frame
   useFrame(() => {
     const renderer = rendererRef.current;
     const objs = objectsRef.current;
-    if (!renderer || !objs) return;
-    renderer.render(objs.scene, camera);
+    if (renderer && objs) {
+      renderer.render(objs.scene, camera);
+    }
+
+    if (settledSection === 'contact') {
+      const next = projectPhoneScreenRect(camera, size.width, size.height);
+      const prev = lastRectRef.current;
+      if (
+        !prev ||
+        Math.abs(prev.cx - next.cx) > 0.5 ||
+        Math.abs(prev.cy - next.cy) > 0.5 ||
+        Math.abs(prev.pw - next.pw) > 0.5 ||
+        Math.abs(prev.ph - next.ph) > 0.5
+      ) {
+        lastRectRef.current = next;
+        onContactRect(next);
+      }
+    }
   });
 
   return null;
@@ -297,7 +352,10 @@ export default function RoomScene({
 }: RoomSceneProps) {
   const unmountingRef = useRef(false);
   const cssContainerRef = useRef<HTMLDivElement | null>(null);
+  const webglHostRef = useRef<HTMLDivElement | null>(null);
+  const webglCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const [cssHosts, setCssHosts] = useState<CssScreenHosts | null>(null);
+  const [contactRect, setContactRect] = useState<ProjectedRect | null>(null);
 
   const startPose = useMemo(
     () => (introStage === 'waiting' ? INTRO_ROBOT_CAMERA : DEFAULT_ROOM_CAMERA),
@@ -319,6 +377,17 @@ export default function RoomScene({
     settledSection === 'about' ||
     settledSection === 'contact';
 
+  // Ensure R3F's outer/inner wrapper divs and <canvas> all yield pointer events when a CSS3D screen is active
+  useEffect(() => {
+    const pe = cssInteractive ? 'none' : 'auto';
+    let el: HTMLElement | null = webglCanvasRef.current;
+    const stopAt = webglHostRef.current?.parentElement ?? null;
+    while (el && el !== stopAt) {
+      el.style.pointerEvents = pe;
+      el = el.parentElement;
+    }
+  }, [cssInteractive]);
+
   return (
     <div className="fixed inset-0 z-0 overflow-hidden bg-dusk-inkDeep">
       {/* Background CSS3D Layer (visible cleanly through WebGL NoBlending screen cutouts) */}
@@ -333,6 +402,7 @@ export default function RoomScene({
 
       {/* Foreground Transparent-Capable WebGL Room Layer */}
       <div
+        ref={webglHostRef}
         className="absolute inset-0"
         style={{
           zIndex: 1,
@@ -342,6 +412,9 @@ export default function RoomScene({
         <Canvas
           shadows
           dpr={[1, 1.5]}
+          style={{
+            pointerEvents: cssInteractive ? 'none' : 'auto',
+          }}
           camera={{
             position: startPose.position,
             fov: startFov,
@@ -356,6 +429,14 @@ export default function RoomScene({
             toneMappingExposure: 1.15,
           }}
           onCreated={({ gl }) => {
+            webglCanvasRef.current = gl.domElement;
+            const pe = cssInteractive ? 'none' : 'auto';
+            let el: HTMLElement | null = gl.domElement;
+            const stopAt = webglHostRef.current?.parentElement ?? null;
+            while (el && el !== stopAt) {
+              el.style.pointerEvents = pe;
+              el = el.parentElement;
+            }
             gl.setClearColor('#0f1220', 1);
             gl.domElement.addEventListener('webglcontextlost', (event) => {
               event.preventDefault();
@@ -393,11 +474,36 @@ export default function RoomScene({
             containerRef={cssContainerRef}
             settledSection={settledSection}
             onHostsReady={setCssHosts}
+            onContactRect={setContactRect}
           />
         </Canvas>
       </div>
 
-      {/* Live React Portals mounted directly into the 3D Monitor, Robot Head & Phone planes */}
+      {/* Projected Screen-Space Phone Overlay (avoids Blink CSS3D m[15]<0 hit-test bug at -90° pitch) */}
+      {settledSection === 'contact' && contactRect && (
+        <div
+          style={{
+            position: 'absolute',
+            left: contactRect.cx,
+            top: contactRect.cy,
+            width: 320,
+            height: 625,
+            transform: `translate(-50%, -50%) scale(${contactRect.pw / 320}, ${contactRect.ph / 625})`,
+            transformOrigin: 'center center',
+            zIndex: 0,
+            pointerEvents: 'auto',
+          }}
+        >
+          <ContactView
+            profile={profile}
+            embedded3d
+            onNavigate={onSelectHotspot}
+            onInteract={onInteract}
+          />
+        </div>
+      )}
+
+      {/* Live React Portals mounted directly into the 3D Monitor & Robot Head CSS3D planes */}
       {cssHosts &&
         createPortal(
           <ProjectsView
@@ -414,16 +520,6 @@ export default function RoomScene({
         createPortal(
           <AboutView profile={profile} embedded3d onInteract={onInteract} />,
           cssHosts.about
-        )}
-      {cssHosts &&
-        createPortal(
-          <ContactView
-            profile={profile}
-            embedded3d
-            onNavigate={onSelectHotspot}
-            onInteract={onInteract}
-          />,
-          cssHosts.contact
         )}
     </div>
   );

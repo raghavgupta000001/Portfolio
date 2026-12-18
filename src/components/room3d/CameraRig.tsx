@@ -338,7 +338,7 @@ export function CameraRig({
     const cam = camera as THREE.PerspectiveCamera;
     if (!controls) return;
 
-    const dt = Math.min(delta, 0.05);
+    const dt = Math.min(delta, 0.1);
 
     if (introStage === 'waiting') {
       cam.position.set(...INTRO_ROBOT_CAMERA.position);
