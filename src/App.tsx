@@ -464,6 +464,7 @@ function PortfolioApp() {
                   projects={projects}
                   profile={profile}
                   visitorCount={visitorCount}
+                  is3dMonitor={viewMode === '3d'}
                   onInteract={() => playClick('soft')}
                 />
               )}

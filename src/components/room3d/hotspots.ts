@@ -50,7 +50,7 @@ export const ROOM_HOTSPOTS: RoomHotspot[] = [
     label: 'Projects · Monitor',
     markerPos: [0.195, 3.55, 0.6],
     camera: {
-      position: [0.195, 2.45, -0.92],
+      position: [0.195, 2.46, -1.04],
       target: [0.195, 2.42, 0.6],
     },
   },

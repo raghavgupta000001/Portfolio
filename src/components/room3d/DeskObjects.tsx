@@ -403,7 +403,8 @@ export function DeskObjects({
       wallRightCol: createWallMap(wallBase, 10.6, 10),
       wallWinBot: createWallMap(wallBase, 6.3, 2.45),
       wallWinTop: createWallMap(wallBase, 6.3, 3.35),
-      wallSide: createWallMap(wallBase, 11.6, 10),
+      wallSide: createWallMap(wallBase, 15.2, 10),
+      wallFront: createWallMap(wallBase, 19.0, 10),
       wallBase,
       monitorBack: createMonitorBackTexture(),
       monitorFront: createPrimaryMonitorTexture(),
@@ -439,6 +440,7 @@ export function DeskObjects({
 
   const robotHeadRef = useRef<THREE.Group | null>(null);
   const robotChestDotRef = useRef<THREE.Mesh | null>(null);
+  const monitorMatRef = useRef<THREE.MeshStandardMaterial | null>(null);
   const deskLedMatRef = useRef<THREE.MeshStandardMaterial | null>(null);
   const deskGlowMatRef = useRef<THREE.MeshBasicMaterial | null>(null);
   const boardRimMatRef = useRef<THREE.MeshBasicMaterial | null>(null);
@@ -470,6 +472,23 @@ export function DeskObjects({
     if (robotChestDotRef.current) {
       const mat = robotChestDotRef.current.material as THREE.MeshStandardMaterial;
       mat.emissiveIntensity = 1.1 + Math.sin(t * 2.4) * 0.35;
+    }
+
+    if (monitorMatRef.current) {
+      const dimForProjects = dockedSection === 'projects' ? 0.04 : 1.15;
+      monitorMatRef.current.emissiveIntensity = THREE.MathUtils.damp(
+        monitorMatRef.current.emissiveIntensity,
+        dimForProjects,
+        8,
+        dt
+      );
+      const colVal = THREE.MathUtils.damp(
+        monitorMatRef.current.color.r,
+        dockedSection === 'projects' ? 0.08 : 1.0,
+        8,
+        dt
+      );
+      monitorMatRef.current.color.setRGB(colVal, colVal, colVal);
     }
 
     // Animate desk neon perimeter strip & glow skirt (idle amber -> hover bright amber -> click/docked pink-gold bloom)
@@ -529,8 +548,8 @@ export function DeskObjects({
     <group>
       {/* ======================== STUDIO ROOM SHELL ======================== */}
       {/* Herringbone Hardwood Floor */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[1.8, 0, 1.2]} receiveShadow>
-        <planeGeometry args={[28, 24]} />
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[2.2, 0, 3.2]} receiveShadow>
+        <planeGeometry args={[28, 28]} />
         <meshStandardMaterial map={textures.floor} roughness={0.94} />
       </mesh>
 
@@ -559,10 +578,38 @@ export function DeskObjects({
       </mesh>
 
       {/* Left Wall (x = -6.5) */}
-      <mesh position={[-6.625, 5, 1.2]} castShadow receiveShadow>
-        <boxGeometry args={[0.25, 10, 11.6]} />
+      <mesh position={[-6.625, 5, 3.0]} castShadow receiveShadow>
+        <boxGeometry args={[0.25, 10, 15.2]} />
         <meshStandardMaterial map={textures.wallSide} roughness={0.9} />
       </mesh>
+
+      {/* Front Studio Wall (z = +11.4, visible behind Monitor in Robot-POV 01 Projects view) */}
+      <mesh position={[3.0, 5, 11.525]} receiveShadow>
+        <boxGeometry args={[19.2, 10, 0.25]} />
+        <meshStandardMaterial map={textures.wallFront} roughness={0.9} />
+      </mesh>
+      <mesh position={[3.0, 0.18, 11.37]} receiveShadow>
+        <boxGeometry args={[19.0, 0.36, 0.06]} />
+        <meshStandardMaterial color="#2b2d33" roughness={0.7} />
+      </mesh>
+      <mesh position={[3.0, 0.375, 11.365]}>
+        <boxGeometry args={[19.0, 0.03, 0.065]} />
+        <meshStandardMaterial color="#7c7c82" metalness={0.55} roughness={0.35} />
+      </mesh>
+      {/* Warm Fairy String Light Bulbs draped across Front Wall for cozy Robot-POV backdrop */}
+      {[-3.8, -2.5, -1.2, 0.2, 1.6, 2.9, 4.1].map((bx, idx) => {
+        const sagY = 4.95 - Math.sin(((bx + 3.8) / 7.9) * Math.PI) * 0.65;
+        return (
+          <mesh key={idx} position={[bx, sagY, 11.28]}>
+            <sphereGeometry args={[0.065, 10, 10]} />
+            <meshStandardMaterial
+              color="#ffd699"
+              emissive="#ffb86c"
+              emissiveIntensity={2.1}
+            />
+          </mesh>
+        );
+      })}
 
       {/* Baseboards + Metallic Trim */}
       <mesh position={[3.0, 0.18, -4.42]} receiveShadow>
@@ -573,12 +620,12 @@ export function DeskObjects({
         <boxGeometry args={[19.0, 0.03, 0.065]} />
         <meshStandardMaterial color="#7c7c82" metalness={0.55} roughness={0.35} />
       </mesh>
-      <mesh position={[-6.47, 0.18, 1.2]} receiveShadow>
-        <boxGeometry args={[0.06, 0.36, 11.6]} />
+      <mesh position={[-6.47, 0.18, 3.0]} receiveShadow>
+        <boxGeometry args={[0.06, 0.36, 15.2]} />
         <meshStandardMaterial color="#2b2d33" roughness={0.7} />
       </mesh>
-      <mesh position={[-6.465, 0.375, 1.2]}>
-        <boxGeometry args={[0.065, 0.03, 11.6]} />
+      <mesh position={[-6.465, 0.375, 3.0]}>
+        <boxGeometry args={[0.065, 0.03, 15.2]} />
         <meshStandardMaterial color="#7c7c82" metalness={0.55} roughness={0.35} />
       </mesh>
 
@@ -751,6 +798,7 @@ export function DeskObjects({
           <mesh position={[0, 0, 0.046]}>
             <planeGeometry args={[2.0, 1.12]} />
             <meshStandardMaterial
+              ref={monitorMatRef}
               map={textures.monitorFront}
               emissive="#ffffff"
               emissiveMap={textures.monitorFront}

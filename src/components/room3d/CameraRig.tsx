@@ -196,8 +196,9 @@ export function CameraRig({
       return;
     }
 
-    if (Math.abs(cam.fov - 32) > 0.01) {
-      cam.fov = 32;
+    const targetFov = dockedSection === 'projects' ? 52 : 32;
+    if (Math.abs(cam.fov - targetFov) > 0.02) {
+      cam.fov = THREE.MathUtils.damp(cam.fov, targetFov, 5.5, dt);
       cam.updateProjectionMatrix();
     }
 
@@ -232,8 +233,9 @@ export function CameraRig({
         controls.update();
         isLerping.current = false;
       }
-    } else if (dockedSection === null && cam.position.x > 9.8) {
-      cam.position.x = 9.8;
+    } else if (dockedSection === null) {
+      if (cam.position.x > 9.8) cam.position.x = 9.8;
+      if (cam.position.z > 10.2) cam.position.z = 10.2;
     }
   });
 
