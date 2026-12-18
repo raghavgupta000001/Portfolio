@@ -96,7 +96,7 @@ export function BootLoader({ onEnterWithSound, onEnterWithout }: BootLoaderProps
       initial={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       transition={{ duration: 0.35, ease: 'easeInOut' }}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0b0e17] px-6 py-8"
+      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[#0b0e17] px-5 py-6 sm:px-6 sm:py-8"
       style={{
         backgroundImage:
           'radial-gradient(circle at 50% 45%, rgba(0, 0, 0, 0) 40%, rgba(0, 0, 0, 0.55) 100%)',
@@ -190,7 +190,7 @@ export function BootLoader({ onEnterWithSound, onEnterWithout }: BootLoaderProps
             <span className="text-dusk-pink">{isComplete ? 'converged' : 'booting'}</span>
             <span className="tabular-nums text-dusk-inkText">{progress}%</span>
           </div>
-          <div className="segmented-bar-mask h-2 w-full bg-white/10">
+          <div className="segmented-bar-mask h-2 w-full overflow-hidden rounded-sm bg-white/10">
             <div
               className="h-full bg-dusk-pink transition-[width] duration-75"
               style={{

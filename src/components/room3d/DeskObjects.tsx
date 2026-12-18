@@ -475,17 +475,17 @@ export function DeskObjects({
     }
 
     if (monitorMatRef.current) {
-      const dimForProjects = dockedSection === 'projects' ? 0.04 : 1.15;
+      const dimForProjects = dockedSection === 'projects' ? 0 : 1.15;
       monitorMatRef.current.emissiveIntensity = THREE.MathUtils.damp(
         monitorMatRef.current.emissiveIntensity,
         dimForProjects,
-        8,
+        10,
         dt
       );
       const colVal = THREE.MathUtils.damp(
         monitorMatRef.current.color.r,
-        dockedSection === 'projects' ? 0.08 : 1.0,
-        8,
+        dockedSection === 'projects' ? 0.015 : 1.0,
+        10,
         dt
       );
       monitorMatRef.current.color.setRGB(colVal, colVal, colVal);

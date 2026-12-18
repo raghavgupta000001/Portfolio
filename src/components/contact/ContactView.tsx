@@ -92,16 +92,16 @@ export function ContactView({ profile, onNavigate, onInteract }: ContactViewProp
                   type="button"
                   onClick={handleCopyEmail}
                   aria-label="Copy email"
-                  className="flex items-center gap-1 rounded-full bg-[#262629] px-2 py-0.5 font-mono text-[9px] uppercase text-[#b9b2c4] transition hover:text-dusk-pink"
+                  className="flex min-h-[36px] min-w-[72px] items-center justify-center gap-1.5 rounded-full bg-[#262629] px-3 py-1 font-mono text-[10px] uppercase text-[#b9b2c4] transition hover:text-dusk-pink"
                 >
                   {copied ? (
                     <>
-                      <Check className="h-2.5 w-2.5 text-[#39ff88]" />
+                      <Check className="h-3 w-3 text-[#39ff88]" />
                       <span>copied</span>
                     </>
                   ) : (
                     <>
-                      <Copy className="h-2.5 w-2.5" />
+                      <Copy className="h-3 w-3" />
                       <span>copy</span>
                     </>
                   )}
@@ -110,7 +110,7 @@ export function ContactView({ profile, onNavigate, onInteract }: ContactViewProp
               <a
                 href={`mailto:${profile.email}`}
                 onClick={() => onInteract?.()}
-                className="mt-2.5 block"
+                className="mt-2 block rounded-lg py-1"
               >
                 <div className="font-dot text-sm font-bold text-white">email</div>
                 <div className="truncate font-sans text-[11px] text-[#8c8c92] hover:text-dusk-pink">
@@ -183,7 +183,7 @@ export function ContactView({ profile, onNavigate, onInteract }: ContactViewProp
             <a
               href={`mailto:${profile.email}`}
               aria-label="Email Raghav"
-              className="flex h-10 w-10 items-center justify-center rounded-full bg-[#1b1b1d] text-[#d4d4d8] transition hover:bg-[#262629] hover:text-dusk-pink"
+              className="flex h-11 w-11 items-center justify-center rounded-full bg-[#1b1b1d] text-[#d4d4d8] transition hover:bg-[#262629] hover:text-dusk-pink"
             >
               <Phone className="h-4 w-4" />
             </a>
@@ -191,7 +191,7 @@ export function ContactView({ profile, onNavigate, onInteract }: ContactViewProp
               type="button"
               onClick={() => onNavigate?.('about')}
               aria-label="Chat with Raghav's AI"
-              className="flex h-10 w-10 items-center justify-center rounded-full bg-[#1b1b1d] text-[#d4d4d8] transition hover:bg-[#262629] hover:text-dusk-pink"
+              className="flex h-11 w-11 items-center justify-center rounded-full bg-[#1b1b1d] text-[#d4d4d8] transition hover:bg-[#262629] hover:text-dusk-pink"
             >
               <MessageSquare className="h-4 w-4" />
             </button>
@@ -200,7 +200,7 @@ export function ContactView({ profile, onNavigate, onInteract }: ContactViewProp
               target="_blank"
               rel="noreferrer"
               aria-label="Open GitHub"
-              className="flex h-10 w-10 items-center justify-center rounded-full bg-[#1b1b1d] text-[#d4d4d8] transition hover:bg-[#262629] hover:text-dusk-pink"
+              className="flex h-11 w-11 items-center justify-center rounded-full bg-[#1b1b1d] text-[#d4d4d8] transition hover:bg-[#262629] hover:text-dusk-pink"
             >
               <Globe className="h-4 w-4" />
             </a>
@@ -208,7 +208,7 @@ export function ContactView({ profile, onNavigate, onInteract }: ContactViewProp
               type="button"
               onClick={() => onNavigate?.('projects')}
               aria-label="View Projects"
-              className="flex h-10 w-10 items-center justify-center rounded-full bg-[#1b1b1d] text-[#d4d4d8] transition hover:bg-[#262629] hover:text-dusk-pink"
+              className="flex h-11 w-11 items-center justify-center rounded-full bg-[#1b1b1d] text-[#d4d4d8] transition hover:bg-[#262629] hover:text-dusk-pink"
             >
               <Terminal className="h-4 w-4" />
             </button>

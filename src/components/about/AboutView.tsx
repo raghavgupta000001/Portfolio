@@ -152,7 +152,7 @@ export function AboutView({ profile, onInteract }: AboutViewProps) {
       <div className="rounded-[26px] border-2 border-[#2c3044] bg-[#1e2233] p-4 shadow-[0_26px_70px_rgba(0,0,0,0.85)] sm:p-6">
         {/* Solid Sakura-Pink CRT Screen (.surface.tv) */}
         <div
-          className="relative flex h-[450px] flex-col overflow-hidden rounded-[16px] bg-dusk-pink px-4 py-4 text-dusk-screenInk sm:px-7 sm:py-5"
+          className="relative flex min-h-[430px] flex-col overflow-hidden rounded-[16px] bg-dusk-pink px-4 py-4 text-dusk-screenInk sm:h-[465px] sm:px-7 sm:py-5"
           style={{
             backgroundImage:
               'repeating-linear-gradient(0deg, rgba(255,255,255,0.08) 0px, rgba(255,255,255,0.08) 1px, transparent 1px, transparent 3px)',
@@ -181,7 +181,7 @@ export function AboutView({ profile, onInteract }: AboutViewProps) {
                     onInteract?.();
                     setTab(item);
                   }}
-                  className={`rounded-full border border-dusk-screenInk px-3.5 py-1 transition ${
+                  className={`min-h-[38px] rounded-full border border-dusk-screenInk px-5 py-1.5 transition sm:min-h-0 sm:px-4 sm:py-1 ${
                     active
                       ? 'bg-dusk-screenInk font-bold text-dusk-pink'
                       : 'bg-transparent text-dusk-screenInk hover:bg-dusk-screenInk/10'
@@ -198,7 +198,7 @@ export function AboutView({ profile, onInteract }: AboutViewProps) {
               {/* Scrollable Speech Bubbles */}
               <div
                 ref={scrollRef}
-                className="flex-1 space-y-2.5 overflow-y-auto pr-1 text-[13px] leading-relaxed"
+                className="max-h-[260px] flex-1 space-y-2.5 overflow-y-auto pr-1 text-[13px] leading-relaxed sm:max-h-none"
               >
                 {messages.map((msg) => (
                   <div
@@ -231,7 +231,7 @@ export function AboutView({ profile, onInteract }: AboutViewProps) {
                     key={preset.label}
                     type="button"
                     onClick={() => void askQuestion(preset.query)}
-                    className="rounded-full border border-dusk-screenInk/50 bg-[#ffd3df]/60 px-2.5 py-0.5 font-mono text-[10px] text-dusk-screenInk transition hover:bg-dusk-screenInk hover:text-dusk-pink"
+                    className="min-h-[34px] rounded-full border border-dusk-screenInk/50 bg-[#ffd3df]/65 px-3 py-1 font-mono text-[11px] text-dusk-screenInk transition hover:bg-dusk-screenInk hover:text-dusk-pink sm:min-h-0 sm:px-2.5 sm:py-0.5 sm:text-[10px]"
                   >
                     {preset.label}
                   </button>
@@ -249,19 +249,19 @@ export function AboutView({ profile, onInteract }: AboutViewProps) {
                   onChange={(event) => setDraft(event.target.value)}
                   placeholder="Type a message"
                   aria-label="Ask Raghav's AI"
-                  className="flex-1 rounded-[8px] border border-dusk-screenInk bg-dusk-screenInk px-3.5 py-2.5 font-sans text-xs text-dusk-text placeholder:text-[#9a94b0] focus:outline-none"
+                  className="min-h-[44px] flex-1 rounded-[10px] border border-dusk-screenInk bg-dusk-screenInk px-3.5 py-2.5 font-sans text-sm text-dusk-text placeholder:text-[#9a94b0] focus:outline-none sm:min-h-0 sm:text-xs"
                 />
                 <button
                   type="submit"
                   disabled={!draft.trim() || thinking}
-                  className="rounded-[8px] bg-[#f4e7e2] px-4 py-2.5 font-sans text-xs font-bold text-dusk-screenInk transition hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="min-h-[44px] rounded-[10px] bg-[#f4e7e2] px-4 py-2.5 font-sans text-xs font-bold text-dusk-screenInk transition hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-0"
                 >
                   Send
                 </button>
               </form>
             </div>
           ) : (
-            <div className="mt-4 flex-1 space-y-3 overflow-y-auto pr-1">
+            <div className="mt-4 flex-1 space-y-3 sm:overflow-y-auto sm:pr-1">
               <p className="font-sans text-base font-bold leading-snug text-dusk-screenInk sm:text-lg">
                 {profile.headline}
               </p>

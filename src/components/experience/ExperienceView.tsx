@@ -75,13 +75,13 @@ export function ExperienceView({
       />
 
       {/* Top Controls Row */}
-      <div className="relative z-10 mb-6 flex flex-wrap items-center justify-between gap-3">
+      <div className="relative z-10 mb-5 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <span className="font-mono text-xs uppercase tracking-[0.18em] text-dusk-pink">
             02 Experience
           </span>
 
-          <div className="flex items-center gap-1 rounded-lg border border-white/10 bg-[#0e101a]/85 p-1 font-mono text-[10px] uppercase">
+          <div className="flex items-center gap-1 rounded-lg border border-white/10 bg-[#0e101a]/85 p-1 font-mono text-[10.5px] uppercase">
             {(
               [
                 ['all', 'All'],
@@ -97,7 +97,7 @@ export function ExperienceView({
                   setFilter(key);
                   setActiveIdx(0);
                 }}
-                className={`rounded px-2.5 py-1 transition ${
+                className={`min-h-[34px] rounded px-3 py-1 transition sm:min-h-0 ${
                   filter === key
                     ? 'bg-dusk-pink font-bold text-dusk-screenInk'
                     : 'text-dusk-muted hover:text-dusk-text'
@@ -113,21 +113,26 @@ export function ExperienceView({
           href={cvUrl}
           download="Raghav-Gupta-CV.pdf"
           onClick={() => onInteract?.()}
-          className="inline-flex items-center gap-2 rounded-lg bg-dusk-pink px-3.5 py-2 font-mono text-[11px] font-bold uppercase tracking-[0.08em] text-dusk-screenInk shadow-pill transition hover:brightness-105"
+          className="inline-flex min-h-[40px] items-center gap-2 rounded-lg bg-dusk-pink px-3.5 py-2 font-mono text-[11px] font-bold uppercase tracking-[0.08em] text-dusk-screenInk shadow-pill transition hover:brightness-105"
         >
           <Download className="h-3.5 w-3.5" />
           <span>Download CV</span>
         </a>
       </div>
 
-      {/* Hanging Lanyard ID Badges Row */}
+      {/* Hanging Lanyard ID Badges: Mobile displays 1 focused card at a time cleanly; Desktop shows full grid */}
       <div className="relative z-10 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
         {visibleBadges.map((badge, idx) => {
           const isFlipped = Boolean(flippedIds[badge.id]);
           const isHighlighted = idx === safeIdx;
 
           return (
-            <div key={badge.id} className="flex flex-col items-center">
+            <div
+              key={badge.id}
+              className={`flex-col items-center ${
+                isHighlighted ? 'flex' : 'hidden sm:flex'
+              }`}
+            >
               {/* Colored Lanyard Strap + Metal Clip */}
               <div className={`h-8 w-5 ${badge.lanyardBg} opacity-90 shadow-sm`} />
               <div className="-mt-1 h-2.5 w-7 rounded-sm bg-[#6b7280]" />
@@ -139,7 +144,7 @@ export function ExperienceView({
                   setActiveIdx(idx);
                   toggleFlip(badge.id);
                 }}
-                className={`group relative -mt-0.5 w-full max-w-[230px] text-left transition-transform duration-300 ${
+                className={`group relative -mt-0.5 w-full max-w-[260px] text-left transition-transform duration-300 sm:max-w-[230px] ${
                   isHighlighted ? 'scale-[1.02]' : 'opacity-95 hover:scale-[1.01]'
                 }`}
                 style={{ perspective: '1000px' }}
@@ -239,16 +244,16 @@ export function ExperienceView({
 
       {/* Bottom Badge Carousel Indicator (< 01 / 04 >) */}
       {visibleBadges.length > 0 && (
-        <div className="relative z-10 mt-6 flex items-center justify-center gap-2 font-mono text-xs">
+        <div className="relative z-10 mt-5 flex items-center justify-center gap-2 font-mono text-xs">
           <button
             type="button"
             onClick={() => stepBadge(-1)}
             aria-label="Previous badge"
-            className="crt-hud flex h-8 w-8 items-center justify-center rounded-lg text-dusk-muted transition hover:text-dusk-pink"
+            className="crt-hud flex h-11 w-11 items-center justify-center rounded-lg text-dusk-muted transition hover:text-dusk-pink sm:h-9 sm:w-9"
           >
             <ChevronLeft className="h-4 w-4" />
           </button>
-          <span className="crt-hud rounded-lg px-3 py-1.5 tabular-nums text-dusk-inkText">
+          <span className="crt-hud flex min-h-[44px] items-center rounded-lg px-3.5 tabular-nums text-dusk-inkText sm:min-h-[36px]">
             {String(safeIdx + 1).padStart(2, '0')} /{' '}
             {String(visibleBadges.length).padStart(2, '0')}
           </span>
@@ -256,7 +261,7 @@ export function ExperienceView({
             type="button"
             onClick={() => stepBadge(1)}
             aria-label="Next badge"
-            className="crt-hud flex h-8 w-8 items-center justify-center rounded-lg text-dusk-muted transition hover:text-dusk-pink"
+            className="crt-hud flex h-11 w-11 items-center justify-center rounded-lg text-dusk-muted transition hover:text-dusk-pink sm:h-9 sm:w-9"
           >
             <ChevronRight className="h-4 w-4" />
           </button>

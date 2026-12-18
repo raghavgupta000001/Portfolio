@@ -88,7 +88,7 @@ export function ProjectWindow({ project, is3dMonitor = false }: ProjectWindowPro
         </div>
 
         <div
-          className={`flex flex-1 flex-col gap-3.5 bg-[#0d0e16] p-4 sm:p-5 ${
+          className={`dark-scroll flex flex-1 flex-col gap-3.5 bg-[#0d0e16] p-4 sm:p-5 ${
             is3dMonitor
               ? 'lg:max-h-[405px] lg:overflow-y-auto'
               : 'lg:max-h-[450px] lg:overflow-y-auto'

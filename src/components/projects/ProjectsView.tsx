@@ -115,7 +115,7 @@ export function ProjectsView({
                   type="button"
                   onClick={() => selectIndex(safeIndex - 1)}
                   aria-label="Previous project"
-                  className="flex h-9 w-9 items-center justify-center rounded-lg border border-white/10 bg-white/[0.03] text-dusk-muted transition hover:border-dusk-pink/60 hover:text-dusk-pink sm:h-7 sm:w-7"
+                  className="flex h-11 w-11 items-center justify-center rounded-lg border border-white/10 bg-white/[0.03] text-dusk-muted transition hover:border-dusk-pink/60 hover:text-dusk-pink sm:h-7 sm:w-7"
                 >
                   <ChevronLeft className="h-4 w-4" />
                 </button>
@@ -126,7 +126,7 @@ export function ProjectsView({
                   type="button"
                   onClick={() => selectIndex(safeIndex + 1)}
                   aria-label="Next project"
-                  className="flex h-9 w-9 items-center justify-center rounded-lg border border-white/10 bg-white/[0.03] text-dusk-muted transition hover:border-dusk-pink/60 hover:text-dusk-pink sm:h-7 sm:w-7"
+                  className="flex h-11 w-11 items-center justify-center rounded-lg border border-white/10 bg-white/[0.03] text-dusk-muted transition hover:border-dusk-pink/60 hover:text-dusk-pink sm:h-7 sm:w-7"
                 >
                   <ChevronRight className="h-4 w-4" />
                 </button>

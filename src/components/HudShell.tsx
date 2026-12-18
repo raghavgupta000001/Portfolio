@@ -60,20 +60,30 @@ export function HudShell({
 
   return (
     <div className="pointer-events-none relative flex min-h-screen flex-col justify-between overflow-x-hidden">
-      {/* Minimal Top HUD: Left = Back to Room (when docked), Right = View Toggle + Sound Equalizer */}
-      <header className="pointer-events-none fixed inset-x-0 top-0 z-40 flex items-center justify-between p-4">
-        <div>
-          {showBackToRoom && onBackToRoom && (
+      {/* Minimal Top HUD: Mobile Brand/Time + Back to Room + View Toggle + Sound Equalizer */}
+      <header className="pointer-events-none fixed inset-x-0 top-0 z-40 flex items-center justify-between border-b border-white/[0.08] bg-[#0b0e18]/85 px-4 py-2.5 backdrop-blur-md md:border-b-0 md:bg-transparent md:p-4 md:backdrop-blur-none">
+        <div className="flex items-center gap-2.5">
+          {showBackToRoom && onBackToRoom ? (
             <button
               type="button"
               onClick={onBackToRoom}
-              className="crt-hud pointer-events-auto flex items-center gap-2 rounded-hud px-3.5 py-2.5 font-mono text-[11px] uppercase tracking-[0.1em] text-dusk-text shadow-hud transition hover:border-dusk-pink/60 hover:text-dusk-pink"
+              className="crt-hud pointer-events-auto flex min-h-[44px] items-center gap-2 rounded-hud px-3.5 py-2 font-mono text-[11px] uppercase tracking-[0.1em] text-dusk-text shadow-hud transition hover:border-dusk-pink/60 hover:text-dusk-pink"
             >
               <span className="text-[10px] text-dusk-pink" aria-hidden="true">
                 ◀
               </span>
               <span>Back to the room</span>
             </button>
+          ) : (
+            <div className="flex flex-col md:hidden">
+              <span className="font-sans text-sm font-bold uppercase tracking-[-0.02em] text-dusk-text">
+                {profile.name}
+              </span>
+              <span className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.12em] text-dusk-pink">
+                <span className="h-1.5 w-1.5 rounded-full bg-dusk-pink" aria-hidden="true" />
+                <span>{timeLabel.slice(0, 5)} IST</span>
+              </span>
+            </div>
           )}
         </div>
 
@@ -82,30 +92,32 @@ export function HudShell({
             hideChrome ? 'pointer-events-none opacity-0' : 'opacity-100'
           }`}
         >
-          <button
-            type="button"
-            onClick={onToggleViewMode}
-            disabled={!canUse3d && viewMode === 'flat'}
-            aria-pressed={viewMode === 'flat'}
-            className="crt-hud flex h-[42px] items-center gap-2 rounded-hud px-3 font-mono text-[11px] uppercase tracking-[0.1em] text-dusk-muted shadow-hud transition hover:border-dusk-pink/60 hover:text-dusk-text disabled:cursor-not-allowed disabled:opacity-45"
-            title={
-              canUse3d
-                ? 'Switch between 3D Room and Flat View'
-                : '3D Room requires WebGL on a wider screen'
-            }
-          >
-            {viewMode === '3d' ? (
-              <>
-                <Box className="h-3.5 w-3.5 text-dusk-pink" />
-                <span className="hidden sm:inline">3D Room</span>
-              </>
-            ) : (
-              <>
-                <Layers className="h-3.5 w-3.5 text-dusk-teal" />
-                <span className="hidden sm:inline">Flat View</span>
-              </>
-            )}
-          </button>
+          {(canUse3d || viewMode === '3d') && (
+            <button
+              type="button"
+              onClick={onToggleViewMode}
+              disabled={!canUse3d && viewMode === 'flat'}
+              aria-pressed={viewMode === 'flat'}
+              className="crt-hud flex h-11 items-center gap-2 rounded-hud px-3 font-mono text-[11px] uppercase tracking-[0.1em] text-dusk-muted shadow-hud transition hover:border-dusk-pink/60 hover:text-dusk-text disabled:cursor-not-allowed disabled:opacity-45"
+              title={
+                canUse3d
+                  ? 'Switch between 3D Room and Flat View'
+                  : '3D Room requires WebGL on a wider screen'
+              }
+            >
+              {viewMode === '3d' ? (
+                <>
+                  <Box className="h-3.5 w-3.5 text-dusk-pink" />
+                  <span className="hidden sm:inline">3D Room</span>
+                </>
+              ) : (
+                <>
+                  <Layers className="h-3.5 w-3.5 text-dusk-teal" />
+                  <span className="hidden sm:inline">Flat View</span>
+                </>
+              )}
+            </button>
+          )}
 
           <button
             type="button"
@@ -113,7 +125,7 @@ export function HudShell({
             aria-pressed={soundEnabled}
             aria-label={soundEnabled ? 'Mute desk audio' : 'Unmute desk audio'}
             title={soundEnabled ? 'Sound on (click to mute)' : 'Sound muted (click to unmute)'}
-            className="crt-hud flex h-[42px] w-[42px] items-center justify-center rounded-hud shadow-hud transition hover:border-dusk-pink/60"
+            className="crt-hud flex h-11 w-11 items-center justify-center rounded-hud shadow-hud transition hover:border-dusk-pink/60"
           >
             <span className="flex h-3.5 items-center gap-[3px]" aria-hidden="true">
               {EQ_BARS.map((bar, idx) => (
@@ -145,7 +157,7 @@ export function HudShell({
       </header>
 
       {/* Main Content Stage */}
-      <main className="pointer-events-none mx-auto flex w-full max-w-6xl flex-1 items-center justify-center px-3.5 pb-[calc(4.75rem+env(safe-area-inset-bottom))] pt-14 sm:px-6 sm:pb-[4.75rem] sm:pt-16">
+      <main className="pointer-events-none mx-auto flex w-full max-w-6xl flex-1 items-center justify-center px-3.5 pb-[calc(5.5rem+env(safe-area-inset-bottom))] pt-[4.75rem] sm:px-6 sm:pb-[4.75rem] sm:pt-16">
         {children}
       </main>
 
@@ -240,12 +252,12 @@ export function HudShell({
       {/* Persistent Bottom-Center Section Dock */}
       <nav
         aria-label="Portfolio sections"
-        className={`pointer-events-none fixed inset-x-0 bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 flex justify-center px-3 transition-all duration-500 ${
+        className={`pointer-events-none fixed inset-x-0 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 flex justify-center px-3 transition-all duration-500 sm:bottom-[max(1rem,env(safe-area-inset-bottom))] ${
           hideChrome ? 'translate-y-4 opacity-0' : 'translate-y-0 opacity-100'
         }`}
       >
         <div
-          className={`crt-hud flex max-w-full items-center gap-0.5 overflow-x-auto rounded-2xl p-[5px] shadow-hud sm:rounded-hud ${
+          className={`crt-hud grid w-full max-w-[420px] grid-cols-4 gap-1 rounded-2xl p-[5px] shadow-hud sm:flex sm:w-auto sm:max-w-full sm:items-center sm:gap-0.5 sm:rounded-hud ${
             hideChrome ? 'pointer-events-none' : 'pointer-events-auto'
           }`}
         >
@@ -257,7 +269,7 @@ export function HudShell({
                 type="button"
                 onClick={() => onSelectSection(section.id)}
                 aria-current={isActive ? 'page' : undefined}
-                className={`relative flex shrink-0 items-center gap-1.5 rounded-[8px] px-2.5 py-2 font-mono text-[11px] uppercase tracking-[0.08em] transition-colors sm:px-4 sm:text-[12px] ${
+                className={`relative flex min-h-[46px] flex-col items-center justify-center gap-0.5 rounded-[10px] px-1 py-1.5 font-mono text-[10px] uppercase tracking-[0.06em] transition-colors sm:min-h-0 sm:flex-row sm:gap-1.5 sm:rounded-[8px] sm:px-4 sm:py-2 sm:text-[12px] sm:tracking-[0.08em] ${
                   isActive
                     ? 'font-bold text-dusk-screenInk'
                     : 'text-dusk-muted hover:text-dusk-text'
@@ -267,17 +279,17 @@ export function HudShell({
                   <motion.span
                     layoutId="hud-active-pill"
                     transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                    className="crt-pill absolute inset-0 -z-10 rounded-[8px] shadow-pill"
+                    className="crt-pill absolute inset-0 -z-10 rounded-[10px] shadow-pill sm:rounded-[8px]"
                   />
                 )}
                 <span
-                  className={`text-[9px] ${
+                  className={`text-[9px] leading-none ${
                     isActive ? 'text-dusk-screenInk/80' : 'text-dusk-pink/80'
                   }`}
                 >
                   {section.index}
                 </span>
-                <span>{section.label}</span>
+                <span className="truncate leading-tight">{section.label}</span>
               </button>
             );
           })}
