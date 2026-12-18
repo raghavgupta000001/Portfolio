@@ -3,11 +3,23 @@ import type { SectionId } from '../../types/portfolio';
 export interface CameraPose {
   position: [number, number, number];
   target: [number, number, number];
+  up?: [number, number, number];
+  fov?: number;
 }
+
+export const PHONE_POS: [number, number, number] = [2.25, 1.615, 0.35];
+export const PHONE_ROT_Y = 0.98;
+export const PHONE_SCREEN_UP: [number, number, number] = [
+  -Math.sin(PHONE_ROT_Y),
+  0,
+  -Math.cos(PHONE_ROT_Y),
+];
 
 export const INTRO_ROBOT_CAMERA: CameraPose = {
   position: [0.195, 2.91, -0.05],
   target: [0.195, 2.91, -1.156],
+  up: [0, 1, 0],
+  fov: 38,
 };
 
 export interface RoomHotspot {
@@ -24,6 +36,8 @@ export const PEGBOARD_POS: [number, number, number] = [4.85, 4.0, -4.37];
 export const DEFAULT_ROOM_CAMERA: CameraPose = {
   position: [8.85, 6.35, 9.4],
   target: [1.85, 2.35, -1.35],
+  up: [0, 1, 0],
+  fov: 32,
 };
 
 export function getPegboardBadgeLocalX(index: number, total: number): number {
@@ -40,6 +54,8 @@ export function getExperienceBadgeCamera(index: number, total: number): CameraPo
   return {
     position: [worldX, badgeY - 0.02, -1.55],
     target: [worldX, badgeY - 0.06, PEGBOARD_POS[2] + 0.1],
+    up: [0, 1, 0],
+    fov: 32,
   };
 }
 
@@ -50,8 +66,10 @@ export const ROOM_HOTSPOTS: RoomHotspot[] = [
     label: 'Projects · Monitor',
     markerPos: [0.195, 3.55, 0.6],
     camera: {
-      position: [0.195, 2.46, -1.04],
-      target: [0.195, 2.42, 0.6],
+      position: [0.195, 2.42, -0.92],
+      target: [0.195, 2.42, 0.554],
+      up: [0, 1, 0],
+      fov: 54,
     },
   },
   {
@@ -67,8 +85,10 @@ export const ROOM_HOTSPOTS: RoomHotspot[] = [
     label: 'About · Binary Robot',
     markerPos: [0.195, 3.92, -1.55],
     camera: {
-      position: [0.65, 3.35, 1.35],
-      target: [0.195, 2.88, -1.45],
+      position: [0.195, 2.91, 0.16],
+      target: [0.195, 2.91, -1.156],
+      up: [0, 1, 0],
+      fov: 38,
     },
   },
   {
@@ -77,8 +97,10 @@ export const ROOM_HOTSPOTS: RoomHotspot[] = [
     label: 'Contact · Phone',
     markerPos: [2.25, 2.15, 0.35],
     camera: {
-      position: [2.25, 4.15, 0.95],
-      target: [2.25, 1.62, 0.35],
+      position: [2.25, 3.25, 0.35],
+      target: [2.25, 1.64, 0.35],
+      up: PHONE_SCREEN_UP,
+      fov: 36,
     },
   },
 ];

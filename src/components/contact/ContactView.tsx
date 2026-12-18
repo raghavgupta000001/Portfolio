@@ -18,11 +18,17 @@ import type { SectionId } from '../../types/portfolio';
 
 interface ContactViewProps {
   profile: PortfolioProfile;
+  embedded3d?: boolean;
   onNavigate?: (section: SectionId) => void;
   onInteract?: () => void;
 }
 
-export function ContactView({ profile, onNavigate, onInteract }: ContactViewProps) {
+export function ContactView({
+  profile,
+  embedded3d = false,
+  onNavigate,
+  onInteract,
+}: ContactViewProps) {
   const { dateLabel, timeLabel } = useIstClock();
   const [copied, setCopied] = useState(false);
   const shortTime = timeLabel.slice(0, 5);
@@ -38,17 +44,16 @@ export function ContactView({ profile, onNavigate, onInteract }: ContactViewProp
     }
   };
 
-  return (
-    <section className="flex w-full justify-center">
-      {/* Nothing-OS Smartphone Bezel */}
-      <div className="w-full max-w-[330px] rounded-[36px] border-[6px] border-[#1f2230] bg-black p-4 text-[#f2f2f2] shadow-[0_28px_80px_rgba(0,0,0,0.9)]">
-        <div
-          className="flex flex-col gap-3 rounded-[26px] bg-black p-2"
-          style={{
-            backgroundImage: 'radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1.2px)',
-            backgroundSize: '11px 11px',
-          }}
-        >
+  const phoneScreen = (
+    <div
+      className={`flex flex-col bg-black text-[#f2f2f2] ${
+        embedded3d ? 'h-full w-full justify-between rounded-[22px] p-3.5' : 'gap-3 rounded-[26px] p-2'
+      }`}
+      style={{
+        backgroundImage: 'radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1.2px)',
+        backgroundSize: '11px 11px',
+      }}
+    >
           {/* Phone Status Bar */}
           <div className="flex items-center justify-between px-1 font-dot text-[11px] tracking-[0.06em] text-[#e9e3ef]">
             <span>{shortTime}</span>
@@ -215,7 +220,18 @@ export function ContactView({ profile, onNavigate, onInteract }: ContactViewProp
           </div>
 
           <div className="mx-auto mt-1 h-1 w-24 rounded-full bg-white/25" />
-        </div>
+    </div>
+  );
+
+  if (embedded3d) {
+    return phoneScreen;
+  }
+
+  return (
+    <section className="flex w-full justify-center">
+      {/* Nothing-OS Smartphone Bezel */}
+      <div className="w-full max-w-[330px] rounded-[36px] border-[6px] border-[#1f2230] bg-black p-4 text-[#f2f2f2] shadow-[0_28px_80px_rgba(0,0,0,0.9)]">
+        {phoneScreen}
       </div>
     </section>
   );

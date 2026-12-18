@@ -72,6 +72,7 @@ function PortfolioApp() {
   const [hasDraggedRoom, setHasDraggedRoom] = useState(false);
   const [activeSection, setActiveSection] = useState<SectionId>('projects');
   const [dockedSection, setDockedSection] = useState<SectionId | null>(null);
+  const [settledSection, setSettledSection] = useState<SectionId | null>(null);
   const [viewMode, setViewMode] = useState<ViewMode>(() => (canUse3d ? '3d' : 'flat'));
 
   const [activeBadgeIndex, setActiveBadgeIndex] = useState(0);
@@ -91,6 +92,7 @@ function PortfolioApp() {
   const fallbackToFlat = useCallback(() => {
     setWebglReady(false);
     setDockedSection(null);
+    setSettledSection(null);
     setViewMode('flat');
   }, []);
 
@@ -100,6 +102,7 @@ function PortfolioApp() {
       setSmallViewport(nextSmall);
       if (nextSmall) {
         setDockedSection(null);
+        setSettledSection(null);
         setViewMode('flat');
       }
     };
@@ -168,6 +171,9 @@ function PortfolioApp() {
       }
       setActiveSection(section);
       if (viewMode === '3d') {
+        if (dockedSection !== section) {
+          setSettledSection(null);
+        }
         setDockedSection(section);
         if (section === 'experience') {
           setFlippedBadgeId(null);
@@ -175,10 +181,11 @@ function PortfolioApp() {
       }
       playClick('soft');
     },
-    [playClick, viewMode]
+    [dockedSection, introStage, playClick, viewMode]
   );
 
   const handleBackToRoom = useCallback(() => {
+    setSettledSection(null);
     setDockedSection(null);
     setFlippedBadgeId(null);
     playClick('soft');
@@ -225,6 +232,7 @@ function PortfolioApp() {
   }, [activeBadgeIndex, playClick, roomExperiences]);
 
   const handleToggleViewMode = useCallback(() => {
+    setSettledSection(null);
     setViewMode((prev) => {
       if (prev === '3d') return 'flat';
       if (!canUse3d) return 'flat';
@@ -280,10 +288,9 @@ function PortfolioApp() {
     viewMode,
   ]);
 
-  // In 3D mode, Experience renders directly on the 3D wall pegboard rather than a 2D overlay!
-  const showSectionPanel =
-    viewMode === 'flat' || (dockedSection !== null && dockedSection !== 'experience');
-  const visibleSection = viewMode === '3d' ? dockedSection ?? activeSection : activeSection;
+  // In 3D mode, all four sections live directly on their 3D desk/wall devices (Pegboard + CSS3D screens).
+  const showSectionPanel = viewMode === 'flat';
+  const visibleSection = activeSection;
 
   const badgeNav =
     viewMode === '3d' && dockedSection === 'experience'
@@ -320,11 +327,17 @@ function PortfolioApp() {
             <RoomScene
               introStage={introStage}
               dockedSection={dockedSection}
+              settledSection={settledSection}
+              projects={projects}
+              profile={profile}
+              visitorCount={visitorCount}
               experiences={roomExperiences}
               activeBadgeIndex={activeBadgeIndex}
               flippedBadgeId={flippedBadgeId}
               onSelectHotspot={handleSelectSection}
               onSelectBadge={handleSelectBadge}
+              onDockSettledChange={setSettledSection}
+              onInteract={() => playClick('soft')}
               onUserDrag={() => setHasDraggedRoom(true)}
               onContextLost={fallbackToFlat}
             />
@@ -440,23 +453,10 @@ function PortfolioApp() {
           {showSectionPanel && (
             <motion.div
               key={`${viewMode}-${visibleSection}`}
-              initial={{
-                opacity: 0,
-                y: visibleSection === 'projects' && viewMode === '3d' ? 0 : 10,
-                scale: visibleSection === 'projects' && viewMode === '3d' ? 0.93 : 1,
-              }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: -6, scale: visibleSection === 'projects' && viewMode === '3d' ? 0.96 : 1 }}
-              transition={{
-                duration: visibleSection === 'projects' && viewMode === '3d' ? 0.38 : 0.24,
-                delay:
-                  viewMode === '3d'
-                    ? visibleSection === 'projects'
-                      ? 0.78
-                      : 0.22
-                    : 0,
-                ease: [0.22, 1, 0.36, 1],
-              }}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
               className="pointer-events-auto relative z-10 flex w-full justify-center"
             >
               {visibleSection === 'projects' && (
@@ -464,7 +464,6 @@ function PortfolioApp() {
                   projects={projects}
                   profile={profile}
                   visitorCount={visitorCount}
-                  is3dMonitor={viewMode === '3d'}
                   onInteract={() => playClick('soft')}
                 />
               )}

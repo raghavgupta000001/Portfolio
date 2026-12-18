@@ -11,6 +11,7 @@ interface ProjectsViewProps {
   profile: PortfolioProfile;
   visitorCount?: number | null;
   is3dMonitor?: boolean;
+  embedded3d?: boolean;
   onInteract?: () => void;
 }
 
@@ -19,6 +20,7 @@ export function ProjectsView({
   profile: _profile,
   visitorCount = null,
   is3dMonitor = false,
+  embedded3d = false,
   onInteract,
 }: ProjectsViewProps) {
   const [activeIndex, setActiveIndex] = useState(0);
@@ -59,20 +61,18 @@ export function ProjectsView({
     );
   }
 
-  return (
+  const monitorScreen = (
     <div
-      className={`w-full rounded-[16px] border-2 border-[#2a2c3d] bg-[#0f1018] p-2 shadow-[0_28px_85px_rgba(0,0,0,0.92)] sm:p-2.5 ${
-        is3dMonitor ? 'max-w-[820px]' : 'max-w-5xl'
+      className={`relative flex flex-col overflow-hidden border border-white/10 bg-[#12121b] ${
+        embedded3d
+          ? 'h-full w-full gap-2.5 rounded-[6px] p-3'
+          : 'gap-3 rounded-[10px] p-3 sm:p-4'
       }`}
+      style={{
+        backgroundImage:
+          'radial-gradient(75% 85% at 85% 10%, rgba(255, 158, 187, 0.14), transparent 60%), radial-gradient(60% 70% at 0% 100%, rgba(240, 163, 94, 0.1), transparent 65%), linear-gradient(160deg, #191826, #0d0d14)',
+      }}
     >
-      {/* Hyprland Dusk Monitor Screen (one focused project at a time) */}
-      <div
-        className="relative flex flex-col gap-3 overflow-hidden rounded-[10px] border border-white/10 bg-[#12121b] p-3 sm:p-4"
-        style={{
-          backgroundImage:
-            'radial-gradient(75% 85% at 85% 10%, rgba(255, 158, 187, 0.14), transparent 60%), radial-gradient(60% 70% at 0% 100%, rgba(240, 163, 94, 0.1), transparent 65%), linear-gradient(160deg, #191826, #0d0d14)',
-        }}
-      >
         {/* Simple Project Switcher Bar */}
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-[10px] border border-white/[0.08] bg-[#0e0e16]/90 px-2.5 py-2 font-mono text-xs">
           <div className="flex flex-wrap items-center gap-1.5">
@@ -141,9 +141,23 @@ export function ProjectsView({
             key={activeProject.id}
             project={activeProject}
             is3dMonitor={is3dMonitor}
+            embedded3d={embedded3d}
           />
         </AnimatePresence>
-      </div>
+    </div>
+  );
+
+  if (embedded3d) {
+    return monitorScreen;
+  }
+
+  return (
+    <div
+      className={`w-full rounded-[16px] border-2 border-[#2a2c3d] bg-[#0f1018] p-2 shadow-[0_28px_85px_rgba(0,0,0,0.92)] sm:p-2.5 ${
+        is3dMonitor ? 'max-w-[820px]' : 'max-w-5xl'
+      }`}
+    >
+      {monitorScreen}
     </div>
   );
 }

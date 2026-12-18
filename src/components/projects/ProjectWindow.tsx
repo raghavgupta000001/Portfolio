@@ -6,9 +6,14 @@ import { ProjectPreview } from './ProjectPreview';
 interface ProjectWindowProps {
   project: ProjectItem;
   is3dMonitor?: boolean;
+  embedded3d?: boolean;
 }
 
-export function ProjectWindow({ project, is3dMonitor = false }: ProjectWindowProps) {
+export function ProjectWindow({
+  project,
+  is3dMonitor = false,
+  embedded3d = false,
+}: ProjectWindowProps) {
   const readmeBlocks = [
     { heading: 'Why I built it', body: project.whyBuilt },
     { heading: 'What it does', body: project.whatItDoes },
@@ -22,7 +27,9 @@ export function ProjectWindow({ project, is3dMonitor = false }: ProjectWindowPro
       animate={{ opacity: 1, y: 0, scale: 1 }}
       exit={{ opacity: 0, y: -6, scale: 0.985 }}
       transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-      className="grid grid-cols-1 gap-3 lg:grid-cols-[1.06fr_1fr]"
+      className={`grid grid-cols-1 gap-3 lg:grid-cols-[1.06fr_1fr] ${
+        embedded3d ? 'min-h-0 flex-1' : ''
+      }`}
     >
       {/* Left Pane: Simple Readable Project Overview + Visual Showcase */}
       <article className="os-window-active flex flex-col justify-between overflow-hidden rounded-[10px]">
@@ -45,7 +52,7 @@ export function ProjectWindow({ project, is3dMonitor = false }: ProjectWindowPro
             </p>
           </div>
 
-          <div className="h-[190px] w-full sm:h-[212px]">
+          <div className={embedded3d ? 'h-[150px] w-full' : 'h-[190px] w-full sm:h-[212px]'}>
             <ProjectPreview project={project} videoUrl={project.videoUrl} expanded />
           </div>
 
@@ -89,9 +96,11 @@ export function ProjectWindow({ project, is3dMonitor = false }: ProjectWindowPro
 
         <div
           className={`dark-scroll flex flex-1 flex-col gap-3.5 bg-[#0d0e16] p-4 sm:p-5 ${
-            is3dMonitor
-              ? 'lg:max-h-[405px] lg:overflow-y-auto'
-              : 'lg:max-h-[450px] lg:overflow-y-auto'
+            embedded3d
+              ? 'max-h-[385px] overflow-y-auto'
+              : is3dMonitor
+                ? 'lg:max-h-[405px] lg:overflow-y-auto'
+                : 'lg:max-h-[450px] lg:overflow-y-auto'
           }`}
         >
           <div className="font-mono text-xs text-dusk-teal">

@@ -33,6 +33,7 @@ export interface RoomExperienceItem extends ExperienceEntry {
 
 interface DeskObjectsProps {
   dockedSection: SectionId | null;
+  settledSection: SectionId | null;
   experiences: RoomExperienceItem[];
   activeBadgeIndex: number;
   flippedBadgeId: string | null;
@@ -388,6 +389,7 @@ function PegboardBadge3D({
 
 export function DeskObjects({
   dockedSection,
+  settledSection,
   experiences,
   activeBadgeIndex,
   flippedBadgeId,
@@ -431,12 +433,29 @@ export function DeskObjects({
     };
   }, []);
 
+  const cutoutMaterial = useMemo(
+    () =>
+      new THREE.MeshBasicMaterial({
+        color: 0x000000,
+        transparent: true,
+        opacity: 0,
+        blending: THREE.NoBlending,
+        fog: false,
+        toneMapped: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+      }),
+    []
+  );
+
   useEffect(() => {
     return () => {
       Object.values(textures).forEach((tex) => tex.dispose());
       Object.values(geometries).forEach((geo) => geo.dispose());
+      cutoutMaterial.dispose();
     };
-  }, [textures, geometries]);
+  }, [textures, geometries, cutoutMaterial]);
 
   const robotHeadRef = useRef<THREE.Group | null>(null);
   const robotChestDotRef = useRef<THREE.Mesh | null>(null);
@@ -466,8 +485,23 @@ export function DeskObjects({
     const dt = Math.min(delta, 0.05);
 
     if (robotHeadRef.current) {
-      robotHeadRef.current.rotation.y = Math.sin(t * 0.75) * 0.05;
-      robotHeadRef.current.rotation.x = -0.04 + Math.sin(t * 1.1) * 0.02;
+      if (dockedSection === 'about') {
+        robotHeadRef.current.rotation.y = THREE.MathUtils.damp(robotHeadRef.current.rotation.y, 0, 12, dt);
+        robotHeadRef.current.rotation.x = THREE.MathUtils.damp(robotHeadRef.current.rotation.x, 0, 12, dt);
+      } else {
+        robotHeadRef.current.rotation.y = THREE.MathUtils.damp(
+          robotHeadRef.current.rotation.y,
+          Math.sin(t * 0.75) * 0.05,
+          6,
+          dt
+        );
+        robotHeadRef.current.rotation.x = THREE.MathUtils.damp(
+          robotHeadRef.current.rotation.x,
+          -0.04 + Math.sin(t * 1.1) * 0.02,
+          6,
+          dt
+        );
+      }
     }
     if (robotChestDotRef.current) {
       const mat = robotChestDotRef.current.material as THREE.MeshStandardMaterial;
@@ -795,7 +829,7 @@ export function DeskObjects({
             <meshStandardMaterial color="#ff9ebb" emissive="#ff9ebb" emissiveIntensity={0.45} />
           </mesh>
           {/* Front Screen: local +Z -> rotated Math.PI -> faces WORLD -Z directly at Robot! */}
-          <mesh position={[0, 0, 0.046]}>
+          <mesh position={[0, 0, 0.046]} visible={settledSection !== 'projects'}>
             <planeGeometry args={[2.0, 1.12]} />
             <meshStandardMaterial
               ref={monitorMatRef}
@@ -805,6 +839,14 @@ export function DeskObjects({
               emissiveIntensity={1.15}
               roughness={0.22}
             />
+          </mesh>
+          <mesh
+            position={[0, 0, 0.046]}
+            visible={settledSection === 'projects'}
+            renderOrder={10}
+          >
+            <planeGeometry args={[2.0, 1.12]} />
+            <primitive object={cutoutMaterial} attach="material" />
           </mesh>
           {/* Back Panel: local -Z -> rotated Math.PI -> faces WORLD +Z toward hero camera */}
           <mesh position={[0, 0, -0.046]} rotation={[0, Math.PI, 0]}>
@@ -959,7 +1001,7 @@ export function DeskObjects({
               <meshStandardMaterial color="#101218" roughness={0.32} />
             </mesh>
             {/* Binary Face CRT Plane (+Z facing Monitor & Viewer) */}
-            <mesh position={[0, 0, 0.354]}>
+            <mesh position={[0, 0, 0.354]} visible={settledSection !== 'about'}>
               <planeGeometry args={[0.9, 0.7]} />
               <meshStandardMaterial
                 map={textures.robotFace}
@@ -968,6 +1010,14 @@ export function DeskObjects({
                 emissiveIntensity={1.15}
                 roughness={0.22}
               />
+            </mesh>
+            <mesh
+              position={[0, 0, 0.354]}
+              visible={settledSection === 'about'}
+              renderOrder={10}
+            >
+              <planeGeometry args={[0.9, 0.7]} />
+              <primitive object={cutoutMaterial} attach="material" />
             </mesh>
             {/* Ear Pods + Pink-Tipped Antenna */}
             <mesh position={[-0.58, 0, 0]} rotation={[0, 0, Math.PI / 2]} castShadow>
@@ -1184,7 +1234,11 @@ export function DeskObjects({
           <boxGeometry args={[0.5, 0.045, 0.94]} />
           <meshStandardMaterial color="#181922" metalness={0.5} roughness={0.32} />
         </mesh>
-        <mesh position={[0, 0.025, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <mesh
+          position={[0, 0.025, 0]}
+          rotation={[-Math.PI / 2, 0, 0]}
+          visible={settledSection !== 'contact'}
+        >
           <planeGeometry args={[0.44, 0.86]} />
           <meshStandardMaterial
             map={textures.phone}
@@ -1193,6 +1247,15 @@ export function DeskObjects({
             emissiveIntensity={1.05}
             roughness={0.22}
           />
+        </mesh>
+        <mesh
+          position={[0, 0.025, 0]}
+          rotation={[-Math.PI / 2, 0, 0]}
+          visible={settledSection === 'contact'}
+          renderOrder={10}
+        >
+          <planeGeometry args={[0.44, 0.86]} />
+          <primitive object={cutoutMaterial} attach="material" />
         </mesh>
       </group>
 

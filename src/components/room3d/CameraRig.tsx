@@ -18,6 +18,7 @@ interface CameraRigProps {
   dockedSection: SectionId | null;
   activeBadgeIndex: number;
   badgeCount: number;
+  onDockSettledChange?: (settledSection: SectionId | null) => void;
   onUserDrag?: () => void;
 }
 
@@ -42,14 +43,167 @@ const INTRO_CURVE = new THREE.CatmullRomCurve3(
 
 const TEMP_POS = new THREE.Vector3();
 const TEMP_TARGET = new THREE.Vector3();
+const TEMP_UP = new THREE.Vector3();
+const LOOK_MAT = new THREE.Matrix4();
 const ROBOT_TARGET_VEC = new THREE.Vector3(...INTRO_ROBOT_CAMERA.target);
 const DEFAULT_TARGET_VEC = new THREE.Vector3(...DEFAULT_ROOM_CAMERA.target);
+
+function getTransitionWaypoints(
+  from: SectionId | null,
+  to: SectionId | null,
+  startPos: THREE.Vector3,
+  endPos: THREE.Vector3
+): { points: THREE.Vector3[]; duration: number; useCurve: boolean } {
+  if (from === 'experience' && to === 'experience') {
+    return { points: [startPos, endPos], duration: 0.55, useCurve: false };
+  }
+
+  // Idle <-> Docked
+  if (from === null && to === 'projects') {
+    return {
+      points: [
+        startPos,
+        new THREE.Vector3(5.1, 4.4, 2.2),
+        new THREE.Vector3(2.2, 2.95, -0.75),
+        endPos,
+      ],
+      duration: 1.55,
+      useCurve: true,
+    };
+  }
+  if (from === 'projects' && to === null) {
+    return {
+      points: [
+        startPos,
+        new THREE.Vector3(2.35, 3.0, -0.75),
+        new THREE.Vector3(5.2, 4.6, 2.5),
+        endPos,
+      ],
+      duration: 1.55,
+      useCurve: true,
+    };
+  }
+
+  if (from === null && to === 'about') {
+    return {
+      points: [
+        startPos,
+        new THREE.Vector3(3.6, 5.5, 3.4),
+        new THREE.Vector3(0.65, 5.35, 0.95),
+        endPos,
+      ],
+      duration: 1.55,
+      useCurve: true,
+    };
+  }
+  if (from === 'about' && to === null) {
+    return {
+      points: [
+        startPos,
+        new THREE.Vector3(0.65, 5.35, 0.95),
+        new THREE.Vector3(3.6, 5.5, 3.4),
+        endPos,
+      ],
+      duration: 1.55,
+      useCurve: true,
+    };
+  }
+
+  if (from === null && to === 'contact') {
+    return {
+      points: [
+        startPos,
+        new THREE.Vector3(4.8, 5.75, 3.75),
+        new THREE.Vector3(2.75, 4.35, 1.25),
+        endPos,
+      ],
+      duration: 1.55,
+      useCurve: true,
+    };
+  }
+  if (from === 'contact' && to === null) {
+    return {
+      points: [
+        startPos,
+        new THREE.Vector3(2.75, 4.35, 1.25),
+        new THREE.Vector3(4.8, 5.75, 3.75),
+        endPos,
+      ],
+      duration: 1.55,
+      useCurve: true,
+    };
+  }
+
+  if ((from === null && to === 'experience') || (from === 'experience' && to === null)) {
+    return {
+      points: [startPos, new THREE.Vector3(5.6, 5.1, 1.8), endPos],
+      duration: 1.35,
+      useCurve: true,
+    };
+  }
+
+  // Docked <-> Docked obstacle-clearing routes
+  if ((from === 'projects' && to === 'about') || (from === 'about' && to === 'projects')) {
+    return {
+      points: [startPos, new THREE.Vector3(1.75, 3.55, -0.35), endPos],
+      duration: 1.45,
+      useCurve: true,
+    };
+  }
+
+  if ((from === 'about' && to === 'contact') || (from === 'contact' && to === 'about')) {
+    const mid = [new THREE.Vector3(0.95, 4.65, -0.15), new THREE.Vector3(2.05, 4.15, 0.25)];
+    if (from === 'contact') mid.reverse();
+    return {
+      points: [startPos, ...mid, endPos],
+      duration: 1.55,
+      useCurve: true,
+    };
+  }
+
+  if ((from === 'projects' && to === 'contact') || (from === 'contact' && to === 'projects')) {
+    const mid = [new THREE.Vector3(1.25, 3.95, -0.25), new THREE.Vector3(2.05, 3.95, 0.15)];
+    if (from === 'contact') mid.reverse();
+    return {
+      points: [startPos, ...mid, endPos],
+      duration: 1.5,
+      useCurve: true,
+    };
+  }
+
+  if ((from === 'projects' && to === 'experience') || (from === 'experience' && to === 'projects')) {
+    return {
+      points: [startPos, new THREE.Vector3(2.2, 3.75, -1.65), endPos],
+      duration: 1.45,
+      useCurve: true,
+    };
+  }
+
+  if ((from === 'about' && to === 'experience') || (from === 'experience' && to === 'about')) {
+    return {
+      points: [startPos, new THREE.Vector3(2.1, 3.95, -1.75), endPos],
+      duration: 1.45,
+      useCurve: true,
+    };
+  }
+
+  if ((from === 'contact' && to === 'experience') || (from === 'experience' && to === 'contact')) {
+    return {
+      points: [startPos, new THREE.Vector3(3.6, 4.35, -1.05), endPos],
+      duration: 1.45,
+      useCurve: true,
+    };
+  }
+
+  return { points: [startPos, endPos], duration: 1.25, useCurve: false };
+}
 
 export function CameraRig({
   introStage,
   dockedSection,
   activeBadgeIndex,
   badgeCount,
+  onDockSettledChange,
   onUserDrag,
 }: CameraRigProps) {
   const controlsRef = useRef<OrbitControlsImpl | null>(null);
@@ -57,17 +211,26 @@ export function CameraRig({
 
   const desiredPos = useRef(new THREE.Vector3(...DEFAULT_ROOM_CAMERA.position));
   const desiredTarget = useRef(new THREE.Vector3(...DEFAULT_ROOM_CAMERA.target));
-  const isLerping = useRef(false);
+  const desiredUp = useRef(new THREE.Vector3(0, 1, 0));
+  const desiredFov = useRef(DEFAULT_ROOM_CAMERA.fov ?? 32);
+
+  // Live tracked lookAt target & transition endpoints
+  const liveTarget = useRef(new THREE.Vector3(...DEFAULT_ROOM_CAMERA.target));
+  const startPos = useRef(new THREE.Vector3(...DEFAULT_ROOM_CAMERA.position));
+  const startTarget = useRef(new THREE.Vector3(...DEFAULT_ROOM_CAMERA.target));
+  const startUp = useRef(new THREE.Vector3(0, 1, 0));
+  const startFov = useRef(DEFAULT_ROOM_CAMERA.fov ?? 32);
 
   // Intro pullout state (robot CRT -> full 3D room)
   const pulloutProgress = useRef(0);
   const prevIntroStage = useRef<IntroStage>(introStage);
 
-  // Curved path state for orbiting gracefully into docked sections (especially 01 Projects front monitor)
+  // Multi-path transition state
   const dockCurve = useRef<THREE.CatmullRomCurve3 | null>(null);
-  const dockStartTarget = useRef(new THREE.Vector3());
   const dockProgress = useRef(1);
-  const dockDuration = useRef(1.45);
+  const dockDuration = useRef(1.5);
+  const isTransitioning = useRef(false);
+  const settledNotified = useRef<SectionId | null>(null);
   const prevDockedSection = useRef<SectionId | null>(dockedSection);
 
   useEffect(() => {
@@ -75,30 +238,34 @@ export function CameraRig({
 
     if (introStage === 'waiting') {
       cam.position.set(...INTRO_ROBOT_CAMERA.position);
-      cam.fov = 38;
+      cam.up.set(0, 1, 0);
+      cam.fov = INTRO_ROBOT_CAMERA.fov ?? 38;
       cam.updateProjectionMatrix();
+      liveTarget.current.set(...INTRO_ROBOT_CAMERA.target);
       if (controlsRef.current) {
-        controlsRef.current.target.set(...INTRO_ROBOT_CAMERA.target);
+        controlsRef.current.target.copy(liveTarget.current);
         controlsRef.current.update();
       }
-      isLerping.current = false;
+      isTransitioning.current = false;
       prevIntroStage.current = introStage;
       return;
     }
 
     if (introStage === 'pullout' && prevIntroStage.current !== 'pullout') {
       pulloutProgress.current = 0;
-      isLerping.current = false;
+      isTransitioning.current = false;
       prevIntroStage.current = introStage;
       return;
     }
 
     if ((introStage === 'hero' || introStage === 'settled') && prevIntroStage.current === 'waiting') {
       cam.position.set(...DEFAULT_ROOM_CAMERA.position);
-      cam.fov = 32;
+      cam.up.set(0, 1, 0);
+      cam.fov = DEFAULT_ROOM_CAMERA.fov ?? 32;
       cam.updateProjectionMatrix();
+      liveTarget.current.set(...DEFAULT_ROOM_CAMERA.target);
       if (controlsRef.current) {
-        controlsRef.current.target.set(...DEFAULT_ROOM_CAMERA.target);
+        controlsRef.current.target.copy(liveTarget.current);
         controlsRef.current.update();
       }
     }
@@ -112,6 +279,14 @@ export function CameraRig({
       return;
     }
 
+    const fromSection = prevDockedSection.current;
+    const cam = camera as THREE.PerspectiveCamera;
+
+    if (fromSection !== dockedSection && settledNotified.current !== null) {
+      settledNotified.current = null;
+      onDockSettledChange?.(null);
+    }
+
     let nextPose = DEFAULT_ROOM_CAMERA;
     if (dockedSection === 'experience') {
       nextPose = getExperienceBadgeCamera(activeBadgeIndex, badgeCount);
@@ -120,45 +295,43 @@ export function CameraRig({
       if (hotspot) nextPose = hotspot.camera;
     }
 
-    const switchingToOrFromProjects =
-      (dockedSection === 'projects' && prevDockedSection.current !== 'projects') ||
-      (dockedSection === null && prevDockedSection.current === 'projects');
+    const currentStartPos = cam.position.clone();
+    const currentStartTarget =
+      fromSection === null && controlsRef.current
+        ? controlsRef.current.target.clone()
+        : liveTarget.current.clone();
+
+    // Only skip transition on very first mount when staying at Idle
+    if (fromSection === null && dockedSection === null && currentStartPos.distanceTo(new THREE.Vector3(...DEFAULT_ROOM_CAMERA.position)) < 0.1) {
+      prevDockedSection.current = dockedSection;
+      return;
+    }
+
+    startPos.current.copy(currentStartPos);
+    startTarget.current.copy(currentStartTarget);
+    startUp.current.copy(cam.up).normalize();
+    startFov.current = cam.fov;
 
     desiredPos.current.set(...nextPose.position);
     desiredTarget.current.set(...nextPose.target);
+    desiredUp.current.set(...(nextPose.up ?? [0, 1, 0])).normalize();
+    desiredFov.current = nextPose.fov ?? 32;
 
-    if (switchingToOrFromProjects) {
-      // Orbit around the right side of desk/monitor instead of flying straight through monitor/robot
-      const startPos = camera.position.clone();
-      const endPos = desiredPos.current.clone();
-      const waypointA =
-        dockedSection === 'projects'
-          ? new THREE.Vector3(5.1, 4.4, 2.2)
-          : new THREE.Vector3(2.4, 3.0, -0.75);
-      const waypointB =
-        dockedSection === 'projects'
-          ? new THREE.Vector3(2.2, 2.95, -0.75)
-          : new THREE.Vector3(5.3, 4.6, 2.5);
+    const route = getTransitionWaypoints(
+      fromSection,
+      dockedSection,
+      currentStartPos,
+      desiredPos.current.clone()
+    );
 
-      dockCurve.current = new THREE.CatmullRomCurve3(
-        [startPos, waypointA, waypointB, endPos],
-        false,
-        'centripetal'
-      );
-      dockStartTarget.current.copy(
-        controlsRef.current?.target ?? new THREE.Vector3(...DEFAULT_ROOM_CAMERA.target)
-      );
-      dockProgress.current = 0;
-      dockDuration.current = 1.45;
-      isLerping.current = false;
-    } else {
-      dockCurve.current = null;
-      dockProgress.current = 1;
-      isLerping.current = true;
-    }
-
+    dockCurve.current = route.useCurve
+      ? new THREE.CatmullRomCurve3(route.points, false, 'centripetal')
+      : null;
+    dockProgress.current = 0;
+    dockDuration.current = route.duration;
+    isTransitioning.current = true;
     prevDockedSection.current = dockedSection;
-  }, [dockedSection, activeBadgeIndex, badgeCount, introStage, camera]);
+  }, [dockedSection, activeBadgeIndex, badgeCount, introStage, camera, onDockSettledChange]);
 
   useFrame((_, delta) => {
     const controls = controlsRef.current;
@@ -169,22 +342,24 @@ export function CameraRig({
 
     if (introStage === 'waiting') {
       cam.position.set(...INTRO_ROBOT_CAMERA.position);
+      cam.up.set(0, 1, 0);
       controls.target.set(...INTRO_ROBOT_CAMERA.target);
       controls.update();
       return;
     }
 
     if (introStage === 'pullout') {
-      // First ~0.4s stays on Robot CRT face for the horizontal wake-up scan flash, then pulls out smoothly
       pulloutProgress.current = Math.min(1, pulloutProgress.current + dt / 2.65);
       const pullRatio = THREE.MathUtils.clamp((pulloutProgress.current - 0.14) / 0.86, 0, 1);
       const eased = cubicEaseInOut(pullRatio);
 
       INTRO_CURVE.getPoint(eased, TEMP_POS);
       cam.position.copy(TEMP_POS);
+      cam.up.set(0, 1, 0);
 
       const lookT = THREE.MathUtils.smoothstep(eased, 0.14, 0.82);
       TEMP_TARGET.lerpVectors(ROBOT_TARGET_VEC, DEFAULT_TARGET_VEC, lookT);
+      liveTarget.current.copy(TEMP_TARGET);
       controls.target.copy(TEMP_TARGET);
 
       const nextFov = 38 + (32 - 38) * THREE.MathUtils.smoothstep(eased, 0, 0.55);
@@ -196,51 +371,84 @@ export function CameraRig({
       return;
     }
 
-    const targetFov = dockedSection === 'projects' ? 52 : 32;
-    if (Math.abs(cam.fov - targetFov) > 0.02) {
-      cam.fov = THREE.MathUtils.damp(cam.fov, targetFov, 5.5, dt);
-      cam.updateProjectionMatrix();
-    }
-
-    if (dockCurve.current && dockProgress.current < 1) {
+    if (isTransitioning.current) {
       dockProgress.current = Math.min(1, dockProgress.current + dt / dockDuration.current);
       const eased = quinticSmootherstep(dockProgress.current);
-      dockCurve.current.getPoint(eased, TEMP_POS);
+
+      if (dockCurve.current) {
+        dockCurve.current.getPoint(eased, TEMP_POS);
+      } else {
+        TEMP_POS.lerpVectors(startPos.current, desiredPos.current, eased);
+      }
       cam.position.copy(TEMP_POS);
 
-      const lookT = Math.min(1, eased * 1.45);
-      TEMP_TARGET.lerpVectors(dockStartTarget.current, desiredTarget.current, lookT);
-      controls.target.copy(TEMP_TARGET);
-      controls.update();
+      const lookT = dockCurve.current
+        ? THREE.MathUtils.smoothstep(eased, 0, 0.88)
+        : eased;
+      TEMP_TARGET.lerpVectors(startTarget.current, desiredTarget.current, lookT);
+      liveTarget.current.copy(TEMP_TARGET);
+
+      const upT = THREE.MathUtils.smoothstep(eased, 0.15, 0.96);
+      TEMP_UP.lerpVectors(startUp.current, desiredUp.current, upT).normalize();
+      cam.up.copy(TEMP_UP);
+
+      const nextFov = startFov.current + (desiredFov.current - startFov.current) * eased;
+      if (Math.abs(cam.fov - nextFov) > 0.01) {
+        cam.fov = nextFov;
+        cam.updateProjectionMatrix();
+      }
+
+      // Compute exact quaternion with arbitrary up vector (essential for overhead Phone 04 view)
+      LOOK_MAT.lookAt(cam.position, TEMP_TARGET, TEMP_UP);
+      cam.quaternion.setFromRotationMatrix(LOOK_MAT);
 
       if (dockProgress.current >= 1) {
+        cam.position.copy(desiredPos.current);
+        liveTarget.current.copy(desiredTarget.current);
+        cam.up.copy(desiredUp.current);
+        cam.fov = desiredFov.current;
+        cam.updateProjectionMatrix();
+        LOOK_MAT.lookAt(cam.position, liveTarget.current, cam.up);
+        cam.quaternion.setFromRotationMatrix(LOOK_MAT);
+
         dockCurve.current = null;
+        isTransitioning.current = false;
+
+        if (dockedSection === null) {
+          cam.up.set(0, 1, 0);
+          controls.target.copy(desiredTarget.current);
+          controls.update();
+          if (settledNotified.current !== null) {
+            settledNotified.current = null;
+            onDockSettledChange?.(null);
+          }
+        } else if (settledNotified.current !== dockedSection) {
+          settledNotified.current = dockedSection;
+          onDockSettledChange?.(dockedSection);
+        }
       }
       return;
     }
 
-    if (isLerping.current) {
-      const step = 1 - Math.exp(-6.2 * dt);
-      cam.position.lerp(desiredPos.current, step);
-      controls.target.lerp(desiredTarget.current, step);
-      controls.update();
-
-      const posDist = cam.position.distanceTo(desiredPos.current);
-      const targetDist = controls.target.distanceTo(desiredTarget.current);
-      if (posDist < 0.02 && targetDist < 0.02) {
-        cam.position.copy(desiredPos.current);
-        controls.target.copy(desiredTarget.current);
-        controls.update();
-        isLerping.current = false;
-      }
-    } else if (dockedSection === null) {
-      if (cam.position.x > 9.8) cam.position.x = 9.8;
-      if (cam.position.z > 10.2) cam.position.z = 10.2;
+    // Hold exact docked pose when settled in a device view
+    if (dockedSection !== null) {
+      cam.position.copy(desiredPos.current);
+      cam.up.copy(desiredUp.current);
+      LOOK_MAT.lookAt(cam.position, desiredTarget.current, desiredUp.current);
+      cam.quaternion.setFromRotationMatrix(LOOK_MAT);
+      return;
     }
+
+    // Clamp user OrbitControls inside idle room bounds
+    if (cam.position.x > 9.8) cam.position.x = 9.8;
+    if (cam.position.z > 10.2) cam.position.z = 10.2;
+    liveTarget.current.copy(controls.target);
   });
 
   const canOrbit =
-    dockedSection === null && (introStage === 'settled' || introStage === 'hero');
+    dockedSection === null &&
+    !isTransitioning.current &&
+    (introStage === 'settled' || introStage === 'hero');
 
   return (
     <OrbitControls
@@ -252,14 +460,18 @@ export function CameraRig({
       rotateSpeed={0.65}
       zoomSpeed={0.75}
       enabled={canOrbit}
-      minDistance={dockedSection === null && introStage !== 'waiting' && introStage !== 'pullout' ? 7.0 : 0.4}
+      minDistance={
+        dockedSection === null && introStage !== 'waiting' && introStage !== 'pullout' ? 7.0 : 0.4
+      }
       maxDistance={16.5}
       minPolarAngle={Math.PI * 0.14}
-      maxPolarAngle={dockedSection === null && introStage === 'settled' ? Math.PI * 0.43 : Math.PI * 0.65}
+      maxPolarAngle={
+        dockedSection === null && introStage === 'settled' ? Math.PI * 0.43 : Math.PI * 0.65
+      }
       minAzimuthAngle={dockedSection === null && introStage === 'settled' ? -0.28 : -Math.PI}
       maxAzimuthAngle={dockedSection === null && introStage === 'settled' ? 1.38 : Math.PI}
       onStart={() => {
-        isLerping.current = false;
+        isTransitioning.current = false;
         dockCurve.current = null;
         onUserDrag?.();
       }}

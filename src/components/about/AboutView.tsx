@@ -4,6 +4,7 @@ import { loadAvatarImage, renderBinaryPortraitToCanvas } from '../../utils/binar
 
 interface AboutViewProps {
   profile: PortfolioProfile;
+  embedded3d?: boolean;
   onInteract?: () => void;
 }
 
@@ -20,7 +21,7 @@ interface ChatApiResponse {
   error?: string;
 }
 
-export function AboutView({ profile, onInteract }: AboutViewProps) {
+export function AboutView({ profile, embedded3d = false, onInteract }: AboutViewProps) {
   const [tab, setTab] = useState<RobotTab>('chat');
   const firstName = profile.name.split(' ')[0] || 'Raghav';
   const [messages, setMessages] = useState<ChatMessage[]>([
@@ -146,18 +147,16 @@ export function AboutView({ profile, onInteract }: AboutViewProps) {
     void askQuestion(draft);
   };
 
-  return (
-    <section className="w-full max-w-[660px]">
-      {/* Dark Robot CRT Head Bezel */}
-      <div className="rounded-[26px] border-2 border-[#2c3044] bg-[#1e2233] p-4 shadow-[0_26px_70px_rgba(0,0,0,0.85)] sm:p-6">
-        {/* Solid Sakura-Pink CRT Screen (.surface.tv) */}
-        <div
-          className="relative flex min-h-[430px] flex-col overflow-hidden rounded-[16px] bg-dusk-pink px-4 py-4 text-dusk-screenInk sm:h-[465px] sm:px-7 sm:py-5"
-          style={{
-            backgroundImage:
-              'repeating-linear-gradient(0deg, rgba(255,255,255,0.08) 0px, rgba(255,255,255,0.08) 1px, transparent 1px, transparent 3px)',
-          }}
-        >
+  const crtScreen = (
+    <div
+      className={`relative flex flex-col overflow-hidden bg-dusk-pink px-4 py-4 text-dusk-screenInk sm:px-7 sm:py-5 ${
+        embedded3d ? 'h-full w-full rounded-[12px]' : 'min-h-[430px] rounded-[16px] sm:h-[465px]'
+      }`}
+      style={{
+        backgroundImage:
+          'repeating-linear-gradient(0deg, rgba(255,255,255,0.08) 0px, rgba(255,255,255,0.08) 1px, transparent 1px, transparent 3px)',
+      }}
+    >
           {/* Robot Binary Face Portrait + Eyes */}
           <div className="flex items-center justify-center gap-4 pt-1">
             <canvas
@@ -289,7 +288,18 @@ export function AboutView({ profile, onInteract }: AboutViewProps) {
               </div>
             </div>
           )}
-        </div>
+    </div>
+  );
+
+  if (embedded3d) {
+    return crtScreen;
+  }
+
+  return (
+    <section className="w-full max-w-[660px]">
+      {/* Dark Robot CRT Head Bezel */}
+      <div className="rounded-[26px] border-2 border-[#2c3044] bg-[#1e2233] p-4 shadow-[0_26px_70px_rgba(0,0,0,0.85)] sm:p-6">
+        {crtScreen}
       </div>
     </section>
   );
