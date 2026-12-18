@@ -224,6 +224,7 @@ export function CameraRig({
   // Intro pullout state (robot CRT -> full 3D room)
   const pulloutProgress = useRef(0);
   const prevIntroStage = useRef<IntroStage>(introStage);
+  const didInitIdleCamera = useRef(false);
 
   // Multi-path transition state
   const dockCurve = useRef<THREE.CatmullRomCurve3 | null>(null);
@@ -237,6 +238,7 @@ export function CameraRig({
     const cam = camera as THREE.PerspectiveCamera;
 
     if (introStage === 'waiting') {
+      didInitIdleCamera.current = false;
       cam.position.set(...INTRO_ROBOT_CAMERA.position);
       cam.up.set(0, 1, 0);
       cam.fov = INTRO_ROBOT_CAMERA.fov ?? 38;
@@ -252,19 +254,24 @@ export function CameraRig({
     }
 
     if (introStage === 'pullout' && prevIntroStage.current !== 'pullout') {
+      didInitIdleCamera.current = true;
       pulloutProgress.current = 0;
       isTransitioning.current = false;
       prevIntroStage.current = introStage;
       return;
     }
 
-    if ((introStage === 'hero' || introStage === 'settled') && prevIntroStage.current === 'waiting') {
+    if (
+      (introStage === 'hero' || introStage === 'settled') &&
+      (prevIntroStage.current === 'waiting' || !didInitIdleCamera.current)
+    ) {
       cam.position.set(...DEFAULT_ROOM_CAMERA.position);
       cam.up.set(0, 1, 0);
       cam.fov = DEFAULT_ROOM_CAMERA.fov ?? 32;
       cam.updateProjectionMatrix();
       liveTarget.current.set(...DEFAULT_ROOM_CAMERA.target);
       if (controlsRef.current) {
+        didInitIdleCamera.current = true;
         controlsRef.current.target.copy(liveTarget.current);
         controlsRef.current.update();
       }
@@ -436,6 +443,23 @@ export function CameraRig({
       cam.up.copy(desiredUp.current);
       LOOK_MAT.lookAt(cam.position, desiredTarget.current, desiredUp.current);
       cam.quaternion.setFromRotationMatrix(LOOK_MAT);
+      return;
+    }
+
+    if (
+      !didInitIdleCamera.current &&
+      dockedSection === null &&
+      !isTransitioning.current &&
+      (introStage === 'hero' || introStage === 'settled')
+    ) {
+      didInitIdleCamera.current = true;
+      cam.position.set(...DEFAULT_ROOM_CAMERA.position);
+      cam.up.set(0, 1, 0);
+      cam.fov = DEFAULT_ROOM_CAMERA.fov ?? 32;
+      cam.updateProjectionMatrix();
+      liveTarget.current.set(...DEFAULT_ROOM_CAMERA.target);
+      controls.target.copy(liveTarget.current);
+      controls.update();
       return;
     }
 
