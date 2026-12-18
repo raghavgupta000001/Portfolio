@@ -145,13 +145,13 @@ export function HudShell({
       </header>
 
       {/* Main Content Stage */}
-      <main className="pointer-events-none mx-auto flex w-full max-w-6xl flex-1 items-center justify-center px-3.5 pb-[calc(5.25rem+env(safe-area-inset-bottom))] pt-16 sm:px-6 sm:pb-24 sm:pt-20">
+      <main className="pointer-events-none mx-auto flex w-full max-w-6xl flex-1 items-center justify-center px-3.5 pb-[calc(4.75rem+env(safe-area-inset-bottom))] pt-14 sm:px-6 sm:pb-[4.75rem] sm:pt-16">
         {children}
       </main>
 
       {/* Bottom-Left Hero Signature (shares layoutId with centered intro hero name for smooth FLIP flight) */}
       {viewMode === '3d' && !showBackToRoom && showSignature && (
-        <div className="pointer-events-none fixed bottom-7 left-7 z-30 hidden flex-col gap-2 md:flex">
+        <div className="pointer-events-none fixed bottom-6 left-6 z-30 hidden flex-col gap-1.5 rounded-xl border border-white/[0.07] bg-[#0c0f1c]/65 px-3.5 py-2.5 backdrop-blur-md md:flex">
           <motion.div
             layoutId="hero-signature"
             transition={{ duration: 0.95, ease: [0.22, 1, 0.36, 1] }}
@@ -163,16 +163,16 @@ export function HudShell({
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.55, delay: 0.35, ease: 'easeOut' }}
-            className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.2em] text-dusk-pink"
+            className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.18em] text-dusk-pink"
           >
             <span className="relative flex h-[7px] w-[7px]" aria-hidden="true">
               <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-dusk-pink opacity-75" />
               <span className="relative inline-flex h-[7px] w-[7px] rounded-full bg-dusk-pink shadow-[0_0_8px_#ff9ebb]" />
             </span>
             <span>Developer · {profile.location}</span>
-            <span className="text-dusk-muted">· {timeLabel} IST</span>
+            <span className="text-dusk-inkText/80">· {timeLabel} IST</span>
             {visitorCount !== null && (
-              <span className="text-dusk-muted">· {visitorCount.toLocaleString()} visits</span>
+              <span className="text-dusk-inkText/80">· {visitorCount.toLocaleString()} visits</span>
             )}
           </motion.div>
         </div>

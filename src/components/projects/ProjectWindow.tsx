@@ -1,202 +1,211 @@
-import { useEffect, type RefObject } from 'react';
-import { motion, useDragControls, useMotionValue } from 'framer-motion';
-import { ExternalLink, Maximize2, Minimize2, Minus, X } from 'lucide-react';
+import { useState } from 'react';
+import { motion } from 'framer-motion';
+import { ArrowLeft, ExternalLink, Maximize2, Minimize2, Minus, X } from 'lucide-react';
 import type { ProjectItem } from '../../data/projects';
 import { ProjectPreview } from './ProjectPreview';
 
 interface ProjectWindowProps {
   project: ProjectItem;
-  zIndex: number;
-  offsetIndex: number;
-  isMaximized: boolean;
-  constraintsRef: RefObject<HTMLDivElement | null>;
-  onFocus: () => void;
   onMinimize: () => void;
-  onToggleMaximize: () => void;
   onClose: () => void;
 }
 
-export function ProjectWindow({
-  project,
-  zIndex,
-  offsetIndex,
-  isMaximized,
-  constraintsRef,
-  onFocus,
-  onMinimize,
-  onToggleMaximize,
-  onClose,
-}: ProjectWindowProps) {
-  const dragControls = useDragControls();
-  const dragX = useMotionValue(0);
-  const dragY = useMotionValue(0);
-
-  // Clear any drag translation whenever the window toggles maximized/restored
-  useEffect(() => {
-    dragX.set(0);
-    dragY.set(0);
-  }, [isMaximized, dragX, dragY]);
+export function ProjectWindow({ project, onMinimize, onClose }: ProjectWindowProps) {
+  const [maximizedPane, setMaximizedPane] = useState<'app' | 'term' | null>(null);
 
   const readmeBlocks = [
     { heading: 'Why I built it', body: project.whyBuilt },
     { heading: 'What it does', body: project.whatItDoes },
     { heading: "How it's built", body: project.howBuilt },
     { heading: 'Decisions worth noting', body: project.decisionsWorthNoting },
-  ];
+  ].filter((block) => block.body.trim().length > 0);
 
-  // Clamp cascade so multi-window offsets stay cleanly inside the safe viewport
-  const cascadeStep = Math.min(offsetIndex, 3) * 14;
+  const toggleMaximize = (pane: 'app' | 'term') => {
+    setMaximizedPane((prev) => (prev === pane ? null : pane));
+  };
 
   return (
-    <motion.article
-      drag={!isMaximized}
-      dragControls={dragControls}
-      dragListener={false}
-      dragMomentum={false}
-      dragElastic={0}
-      dragConstraints={constraintsRef}
-      onPointerDown={onFocus}
-      initial={{ opacity: 0, scale: 0.96, y: 12 }}
-      animate={{ opacity: 1, scale: 1, y: 0 }}
-      exit={{ opacity: 0, scale: 0.96, y: 10 }}
-      transition={{ duration: 0.18, ease: 'easeOut' }}
-      style={{
-        x: dragX,
-        y: dragY,
-        zIndex,
-        top: isMaximized ? 0 : cascadeStep,
-      }}
-      className={`os-window-active pointer-events-auto absolute flex flex-col overflow-hidden rounded-os shadow-os ${
-        isMaximized
-          ? 'inset-0 h-full w-full'
-          : 'inset-x-0 mx-auto max-h-[calc(100%-2.5rem)] w-full max-w-4xl'
+    <motion.div
+      initial={{ opacity: 0, scale: 0.975 }}
+      animate={{ opacity: 1, scale: 1 }}
+      exit={{ opacity: 0, scale: 0.985 }}
+      transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+      className={`grid min-h-[440px] gap-2.5 sm:min-h-[470px] ${
+        maximizedPane
+          ? 'grid-cols-1'
+          : 'grid-cols-1 lg:grid-cols-[1.35fr_1fr]'
       }`}
     >
-      {/* Draggable Title Bar */}
-      <div
-        onPointerDown={(event) => {
-          onFocus();
-          if (!isMaximized) {
-            dragControls.start(event);
-          }
-        }}
-        className={`flex h-9 shrink-0 select-none items-center justify-between border-b border-black/40 bg-dusk-titlebar px-3.5 ${
-          isMaximized ? 'cursor-default' : 'cursor-grab active:cursor-grabbing'
-        }`}
-      >
-        <div className="flex min-w-0 items-center gap-2 font-mono text-[11px] tracking-[0.05em] text-dusk-inkText">
-          <span className="h-2 w-2 shrink-0 rounded-full bg-dusk-pink" />
-          <span className="truncate">{project.name}</span>
-          <span className="hidden text-dusk-dim sm:inline">· {project.category}</span>
-        </div>
+      {/* Left Pane: Highlighted Project Showcase (.win.app) */}
+      {maximizedPane !== 'term' && (
+        <article className="os-window-active flex flex-col overflow-hidden rounded-[8px]">
+          <div className="flex h-8 shrink-0 items-center justify-between border-b border-black/40 bg-dusk-titlebar px-3">
+            <div className="flex min-w-0 items-center gap-2 font-mono text-[11px] text-dusk-inkText">
+              <span className="h-2 w-2 shrink-0 rounded-full bg-dusk-pink" />
+              <span className="truncate font-semibold">{project.name}</span>
+              <span className="hidden text-dusk-dim sm:inline">· {project.category}</span>
+            </div>
 
-        {/* OS Window Controls: - □ × */}
-        <div
-          className="flex items-center gap-1"
-          onPointerDown={(event) => event.stopPropagation()}
-        >
-          <button
-            type="button"
-            onClick={onMinimize}
-            aria-label={`Minimize ${project.name}`}
-            title="Minimize"
-            className="flex h-6 w-6 items-center justify-center rounded text-dusk-muted transition hover:bg-white/10 hover:text-dusk-text"
-          >
-            <Minus className="h-3 w-3" />
-          </button>
-          <button
-            type="button"
-            onClick={onToggleMaximize}
-            aria-label={isMaximized ? `Restore ${project.name}` : `Maximize ${project.name}`}
-            title={isMaximized ? 'Restore' : 'Maximize'}
-            className="flex h-6 w-6 items-center justify-center rounded text-dusk-muted transition hover:bg-white/10 hover:text-dusk-text"
-          >
-            {isMaximized ? (
-              <Minimize2 className="h-3 w-3" />
-            ) : (
-              <Maximize2 className="h-3 w-3" />
-            )}
-          </button>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={`Close ${project.name}`}
-            title="Close"
-            className="flex h-6 w-6 items-center justify-center rounded text-dusk-muted transition hover:bg-dusk-pink hover:text-dusk-pinkInk"
-          >
-            <X className="h-3.5 w-3.5" />
-          </button>
-        </div>
-      </div>
-
-      {/* Two-Pane Body (.case layout) */}
-      <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 overflow-y-auto bg-dusk-terminal/95 p-4 md:grid-cols-[1.25fr_1fr] md:p-5">
-        {/* Left Pane: Title + Tagline + Live Preview / Optional Video */}
-        <div className="flex flex-col gap-3">
-          <div>
-            <h3 className="font-sans text-2xl font-bold tracking-[-0.03em] text-dusk-text sm:text-3xl">
-              {project.name}
-            </h3>
-            <p className="mt-1 text-xs leading-relaxed text-dusk-muted sm:text-sm">
-              {project.summary}
-            </p>
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={onMinimize}
+                aria-label={`Minimize ${project.name}`}
+                title="Minimize"
+                className="flex h-6 w-6 items-center justify-center rounded text-dusk-muted transition hover:bg-white/10 hover:text-dusk-text"
+              >
+                <Minus className="h-3 w-3" />
+              </button>
+              <button
+                type="button"
+                onClick={() => toggleMaximize('app')}
+                aria-label={maximizedPane === 'app' ? 'Restore split view' : 'Expand preview'}
+                title={maximizedPane === 'app' ? 'Restore split' : 'Expand'}
+                className="flex h-6 w-6 items-center justify-center rounded text-dusk-muted transition hover:bg-white/10 hover:text-dusk-text"
+              >
+                {maximizedPane === 'app' ? (
+                  <Minimize2 className="h-3 w-3" />
+                ) : (
+                  <Maximize2 className="h-3 w-3" />
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label={`Close ${project.name}`}
+                title="Back to projects grid"
+                className="flex h-6 w-6 items-center justify-center rounded text-dusk-muted transition hover:bg-dusk-pink hover:text-dusk-pinkInk"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
           </div>
 
-          <ProjectPreview project={project} videoUrl={project.videoUrl} />
+          <div className="flex flex-1 flex-col justify-between gap-3 bg-[#0c0c14] p-4 sm:p-5">
+            <div>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="font-sans text-2xl font-bold tracking-[-0.03em] text-dusk-text sm:text-[28px]">
+                  {project.name}
+                </h2>
+                <span className="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.12em] text-dusk-amber">
+                  {project.year}
+                </span>
+              </div>
+              <p className="mt-1.5 font-sans text-[13px] leading-relaxed text-dusk-muted sm:text-sm">
+                {project.summary}
+              </p>
+            </div>
 
-          <div className="flex items-center justify-between gap-2 rounded-md border border-white/10 bg-dusk-surface/60 px-3 py-2 font-mono text-[11px]">
-            <span className="shrink-0 text-dusk-dim">repo</span>
-            <a
-              href={project.githubUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="flex min-w-0 items-center gap-1.5 truncate text-dusk-pink transition hover:text-dusk-pinkSoft"
-            >
-              <span className="truncate">github.com/raghavgupta000001/{project.slug}</span>
-              <ExternalLink className="h-3 w-3 shrink-0" />
-            </a>
+            <div className="min-h-[210px] flex-1">
+              <ProjectPreview project={project} videoUrl={project.videoUrl} expanded />
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-2.5 font-mono text-[11px] text-dusk-dim">
+              <span>{project.category}</span>
+              <button
+                type="button"
+                onClick={onClose}
+                className="inline-flex items-center gap-1.5 text-dusk-pink transition hover:underline"
+              >
+                <ArrowLeft className="h-3 w-3" />
+                <span>All projects</span>
+              </button>
+            </div>
           </div>
-        </div>
+        </article>
+      )}
 
-        {/* Right Pane: Terminal glow README.md */}
-        <div className="flex flex-col rounded-md border border-white/10 bg-[#0b0d14] p-4 font-mono text-xs leading-relaxed">
-          <div className="border-b border-white/10 pb-2.5 text-[11px] text-dusk-inkText">
-            <span className="text-dusk-teal">~/projects/{project.slug}</span>{' '}
-            <span className="text-dusk-pink">$</span> glow README.md
+      {/* Right Pane: Readable Terminal glow README.md (.win.term) */}
+      {maximizedPane !== 'app' && (
+        <aside className="os-window flex flex-col overflow-hidden rounded-[8px]">
+          <div className="flex h-8 shrink-0 items-center justify-between border-b border-black/40 bg-dusk-titlebar px-3">
+            <span className="truncate font-mono text-[11px] text-dusk-muted">
+              terminal · <span className="text-dusk-inkText">~/projects/{project.slug}</span>
+            </span>
+
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={onMinimize}
+                aria-label="Minimize terminal"
+                title="Minimize"
+                className="flex h-6 w-6 items-center justify-center rounded text-dusk-muted transition hover:bg-white/10 hover:text-dusk-text"
+              >
+                <Minus className="h-3 w-3" />
+              </button>
+              <button
+                type="button"
+                onClick={() => toggleMaximize('term')}
+                aria-label={maximizedPane === 'term' ? 'Restore split view' : 'Expand README'}
+                title={maximizedPane === 'term' ? 'Restore split' : 'Expand'}
+                className="flex h-6 w-6 items-center justify-center rounded text-dusk-muted transition hover:bg-white/10 hover:text-dusk-text"
+              >
+                {maximizedPane === 'term' ? (
+                  <Minimize2 className="h-3 w-3" />
+                ) : (
+                  <Maximize2 className="h-3 w-3" />
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Close README"
+                title="Back to projects grid"
+                className="flex h-6 w-6 items-center justify-center rounded text-dusk-muted transition hover:bg-dusk-pink hover:text-dusk-pinkInk"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
           </div>
 
-          <div className="mt-3 space-y-3 text-[12px]">
+          <div className="flex max-h-[440px] flex-1 flex-col gap-4 overflow-y-auto bg-[#0d0d15] p-4 sm:p-5">
+            <div className="font-mono text-xs text-dusk-teal">
+              <span className="text-dusk-pink">~/projects/{project.slug}</span> $ glow README.md
+            </div>
+
             {readmeBlocks.map((block) => (
-              <div key={block.heading}>
-                <h4 className="font-semibold text-dusk-pink">
-                  <span className="mr-1.5 text-[#5d5670]">##</span>
+              <div key={block.heading} className="space-y-1.5">
+                <h3 className="font-mono text-[11px] font-bold uppercase tracking-[0.12em] text-dusk-pink">
+                  <span className="mr-1.5 text-dusk-dim">##</span>
                   {block.heading}
-                </h4>
-                <p className="mt-1 font-sans text-[13px] leading-relaxed text-[#cfc8da]">
+                </h3>
+                <p className="border-l-2 border-dusk-amber/50 pl-3 font-sans text-[13px] leading-[1.6] text-[#ded8ea]">
                   {block.body}
                 </p>
               </div>
             ))}
 
-            {/* JSON-style dependencies block */}
-            <div className="rounded border border-white/10 bg-black/40 p-3 text-[11px]">
-              <span className="text-dusk-amber">&quot;dependencies&quot;</span>
-              <span className="text-dusk-muted">: [</span>
+            {/* JSON Dependencies Block */}
+            <div className="rounded-md border border-white/10 bg-[#08090f] p-3 font-mono text-[11.5px] leading-relaxed">
+              <span className="text-dusk-amber">"dependencies"</span>
+              <span className="text-dusk-dim">: [</span>
               <div className="mt-1 flex flex-wrap gap-x-2 gap-y-1 pl-3">
                 {project.dependencies.map((dep, idx) => (
                   <span key={dep} className="text-dusk-teal">
-                    &quot;{dep}&quot;
+                    "{dep}"
                     {idx < project.dependencies.length - 1 ? (
-                      <span className="text-dusk-muted">,</span>
+                      <span className="text-dusk-dim">,</span>
                     ) : null}
                   </span>
                 ))}
               </div>
-              <span className="text-dusk-muted">]</span>
+              <span className="text-dusk-dim">]</span>
+            </div>
+
+            <div className="mt-auto pt-1">
+              <a
+                href={project.githubUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-2 rounded-lg bg-dusk-pink px-3.5 py-2 font-mono text-xs font-bold uppercase tracking-[0.08em] text-dusk-pinkInk shadow-pill transition hover:brightness-105"
+              >
+                <span>Open on GitHub</span>
+                <ExternalLink className="h-3.5 w-3.5" />
+              </a>
             </div>
           </div>
-        </div>
-      </div>
-    </motion.article>
+        </aside>
+      )}
+    </motion.div>
   );
 }
