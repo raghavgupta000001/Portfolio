@@ -6,6 +6,7 @@ import { ContactView } from './components/contact/ContactView';
 import { ExperienceView } from './components/experience/ExperienceView';
 import { HudShell } from './components/HudShell';
 import { ProjectsView } from './components/projects/ProjectsView';
+import type { IntroStage } from './components/room3d/CameraRig';
 import type { RoomExperienceItem } from './components/room3d/DeskObjects';
 import { RoomErrorBoundary } from './components/room3d/RoomErrorBoundary';
 import { useDeskAudio } from './hooks/useDeskAudio';
@@ -57,6 +58,17 @@ function PortfolioApp() {
   const [booted, setBooted] = useState<boolean>(() =>
     readSessionFlag(SESSION_KEYS.booted)
   );
+  const [introStage, setIntroStage] = useState<IntroStage>(() => {
+    const alreadyBooted = readSessionFlag(SESSION_KEYS.booted);
+    const reduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (alreadyBooted || reduced || !canUse3d) {
+      return 'settled';
+    }
+    return 'waiting';
+  });
+  const [crtWakeFlash, setCrtWakeFlash] = useState(false);
   const [hasDraggedRoom, setHasDraggedRoom] = useState(false);
   const [activeSection, setActiveSection] = useState<SectionId>('projects');
   const [dockedSection, setDockedSection] = useState<SectionId | null>(null);
@@ -105,12 +117,55 @@ function PortfolioApp() {
       }
       writeSessionFlag(SESSION_KEYS.booted, true);
       setBooted(true);
+
+      const reduced =
+        typeof window !== 'undefined' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      if (canUse3d && viewMode === '3d' && !reduced) {
+        setCrtWakeFlash(true);
+        setIntroStage('pullout');
+      } else {
+        setIntroStage('settled');
+      }
     },
-    [enableWithSound, enterMuted]
+    [canUse3d, enableWithSound, enterMuted, viewMode]
   );
+
+  useEffect(() => {
+    if (!crtWakeFlash) return;
+    const t = window.setTimeout(() => setCrtWakeFlash(false), 620);
+    return () => window.clearTimeout(t);
+  }, [crtWakeFlash]);
+
+  useEffect(() => {
+    if (introStage === 'pullout') {
+      const t = window.setTimeout(() => setIntroStage('hero'), 2550);
+      return () => window.clearTimeout(t);
+    }
+    if (introStage === 'hero') {
+      const t = window.setTimeout(() => setIntroStage('settled'), 2450);
+      return () => window.clearTimeout(t);
+    }
+    return undefined;
+  }, [introStage]);
+
+  useEffect(() => {
+    if (introStage !== 'hero') return;
+    const skipHero = () => setIntroStage('settled');
+    window.addEventListener('pointerdown', skipHero);
+    window.addEventListener('keydown', skipHero);
+    return () => {
+      window.removeEventListener('pointerdown', skipHero);
+      window.removeEventListener('keydown', skipHero);
+    };
+  }, [introStage]);
 
   const handleSelectSection = useCallback(
     (section: SectionId) => {
+      if (introStage !== 'settled') {
+        setIntroStage('settled');
+      }
       setActiveSection(section);
       if (viewMode === '3d') {
         setDockedSection(section);
@@ -263,6 +318,7 @@ function PortfolioApp() {
             }
           >
             <RoomScene
+              introStage={introStage}
               dockedSection={dockedSection}
               experiences={roomExperiences}
               activeBadgeIndex={activeBadgeIndex}
@@ -276,6 +332,87 @@ function PortfolioApp() {
         </RoomErrorBoundary>
       )}
 
+      {/* Brief horizontal pink CRT wake-up flash right on Robot CRT face before camera pullout */}
+      <AnimatePresence>
+        {crtWakeFlash && (
+          <motion.div
+            key="crt-wake-flash"
+            initial={{ opacity: 0.95, scaleY: 0.018 }}
+            animate={{ opacity: [0.95, 0.95, 0], scaleY: [0.018, 1, 1.05] }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.56, times: [0, 0.45, 1], ease: [0.22, 1, 0.36, 1] }}
+            className="pointer-events-none fixed inset-0 z-40 origin-center bg-dusk-pink/80 mix-blend-screen"
+          />
+        )}
+      </AnimatePresence>
+
+      {/* Centered Hero Backdrop + Tagline (fades out cleanly while Name FLIP-flights to bottom-left) */}
+      <AnimatePresence>
+        {viewMode === '3d' && introStage === 'hero' && !dockedSection && (
+          <motion.div
+            key="intro-hero-backdrop"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.45, ease: 'easeOut' }}
+            className="pointer-events-none fixed inset-0 z-30 flex flex-col items-center justify-center px-6 text-center"
+            style={{
+              backgroundImage:
+                'radial-gradient(circle at 50% 48%, rgba(15, 18, 32, 0.84) 0%, rgba(15, 18, 32, 0.56) 55%, rgba(15, 18, 32, 0.34) 100%)',
+            }}
+          >
+            <div className="crt-scanlines pointer-events-none fixed inset-0 opacity-60" aria-hidden="true" />
+            <div className="h-[clamp(34px,5.8vw,96px)]" aria-hidden="true" />
+            <motion.p
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.55, delay: 0.45, ease: 'easeOut' }}
+              className="relative z-10 mt-5 flex items-center gap-2 font-sans text-[clamp(17px,2vw,26px)] font-medium tracking-[-0.02em] text-dusk-inkText/95"
+            >
+              <span>Systems, tools &amp; AI that ship.</span>
+              <motion.span
+                aria-hidden="true"
+                animate={{ opacity: [1, 1, 0, 0] }}
+                transition={{ duration: 1.0, repeat: Infinity, times: [0, 0.49, 0.5, 1] }}
+                className="inline-block h-[1.05em] w-[0.52em] bg-dusk-pink"
+              />
+            </motion.p>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Shared layoutId Hero Name (outside AnimatePresence so FLIP handoff to HudShell bottom-left has zero ghosting) */}
+      {viewMode === '3d' && introStage === 'hero' && !dockedSection && (
+        <div className="pointer-events-none fixed inset-0 z-30 flex flex-col items-center justify-center px-6 text-center">
+          <motion.h1
+            layoutId="hero-signature"
+            transition={{ duration: 0.95, ease: [0.22, 1, 0.36, 1] }}
+            className="-mt-12 w-fit whitespace-nowrap font-sans text-[clamp(34px,5.8vw,96px)] font-bold uppercase leading-[0.9] tracking-[-0.035em] text-dusk-text"
+            style={{
+              textShadow:
+                '-0.035em 0 rgba(95, 200, 224, 0.36), 0.035em 0 rgba(255, 111, 156, 0.42), 0 4px 30px rgba(15, 18, 32, 0.85)',
+            }}
+          >
+            {profile.name.split('').map((ch, idx) => (
+              <motion.span
+                key={`${idx}-${ch}`}
+                initial={{ y: '105%', opacity: 0 }}
+                animate={{ y: '0%', opacity: 1 }}
+                transition={{
+                  duration: 0.68,
+                  delay: 0.06 + idx * 0.026,
+                  ease: [0.16, 1, 0.3, 1],
+                }}
+                className="inline-block"
+              >
+                {ch === ' ' ? '\u00A0' : ch}
+              </motion.span>
+            ))}
+          </motion.h1>
+        </div>
+      )}
+
       <HudShell
         activeSection={viewMode === '3d' ? dockedSection : activeSection}
         onSelectSection={handleSelectSection}
@@ -286,8 +423,14 @@ function PortfolioApp() {
         showBackToRoom={viewMode === '3d' && dockedSection !== null}
         onBackToRoom={handleBackToRoom}
         showExploreHint={
-          booted && viewMode === '3d' && dockedSection === null && !hasDraggedRoom
+          booted &&
+          introStage === 'settled' &&
+          viewMode === '3d' &&
+          dockedSection === null &&
+          !hasDraggedRoom
         }
+        showSignature={introStage === 'settled'}
+        hideChrome={introStage === 'waiting' || introStage === 'pullout'}
         badgeNav={badgeNav}
         visitorCount={visitorCount}
         soundEnabled={soundEnabled}
@@ -297,13 +440,22 @@ function PortfolioApp() {
           {showSectionPanel && (
             <motion.div
               key={`${viewMode}-${visibleSection}`}
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -6 }}
+              initial={{
+                opacity: 0,
+                y: visibleSection === 'projects' && viewMode === '3d' ? 0 : 10,
+                scale: visibleSection === 'projects' && viewMode === '3d' ? 0.93 : 1,
+              }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -6, scale: visibleSection === 'projects' && viewMode === '3d' ? 0.96 : 1 }}
               transition={{
-                duration: 0.22,
-                delay: viewMode === '3d' ? 0.22 : 0,
-                ease: 'easeOut',
+                duration: visibleSection === 'projects' && viewMode === '3d' ? 0.38 : 0.24,
+                delay:
+                  viewMode === '3d'
+                    ? visibleSection === 'projects'
+                      ? 0.78
+                      : 0.22
+                    : 0,
+                ease: [0.22, 1, 0.36, 1],
               }}
               className="pointer-events-auto relative z-10 flex w-full justify-center"
             >

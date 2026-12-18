@@ -15,6 +15,8 @@ interface HudShellProps {
   showBackToRoom?: boolean;
   onBackToRoom?: () => void;
   showExploreHint?: boolean;
+  showSignature?: boolean;
+  hideChrome?: boolean;
   badgeNav?: {
     current: number;
     total: number;
@@ -46,6 +48,8 @@ export function HudShell({
   showBackToRoom = false,
   onBackToRoom,
   showExploreHint = false,
+  showSignature = true,
+  hideChrome = false,
   badgeNav = null,
   visitorCount = null,
   soundEnabled,
@@ -73,7 +77,11 @@ export function HudShell({
           )}
         </div>
 
-        <div className="pointer-events-auto flex items-center gap-2">
+        <div
+          className={`pointer-events-auto flex items-center gap-2 transition-opacity duration-500 ${
+            hideChrome ? 'pointer-events-none opacity-0' : 'opacity-100'
+          }`}
+        >
           <button
             type="button"
             onClick={onToggleViewMode}
@@ -141,13 +149,22 @@ export function HudShell({
         {children}
       </main>
 
-      {/* Bottom-Left Hero Signature (visible when exploring the 3D room) */}
-      {viewMode === '3d' && !showBackToRoom && (
+      {/* Bottom-Left Hero Signature (shares layoutId with centered intro hero name for smooth FLIP flight) */}
+      {viewMode === '3d' && !showBackToRoom && showSignature && (
         <div className="pointer-events-none fixed bottom-7 left-7 z-30 hidden flex-col gap-2 md:flex">
-          <div className="font-sans text-[19px] font-bold uppercase leading-[0.9] tracking-[-0.035em] text-dusk-text drop-shadow-[0_2px_10px_rgba(15,18,32,0.8)]">
+          <motion.div
+            layoutId="hero-signature"
+            transition={{ duration: 0.95, ease: [0.22, 1, 0.36, 1] }}
+            className="w-fit whitespace-nowrap font-sans text-[19px] font-bold uppercase leading-[0.9] tracking-[-0.035em] text-dusk-text drop-shadow-[0_2px_10px_rgba(15,18,32,0.8)]"
+          >
             {profile.name}
-          </div>
-          <div className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.2em] text-dusk-pink">
+          </motion.div>
+          <motion.div
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.55, delay: 0.35, ease: 'easeOut' }}
+            className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.2em] text-dusk-pink"
+          >
             <span className="relative flex h-[7px] w-[7px]" aria-hidden="true">
               <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-dusk-pink opacity-75" />
               <span className="relative inline-flex h-[7px] w-[7px] rounded-full bg-dusk-pink shadow-[0_0_8px_#ff9ebb]" />
@@ -157,7 +174,7 @@ export function HudShell({
             {visitorCount !== null && (
               <span className="text-dusk-muted">· {visitorCount.toLocaleString()} visits</span>
             )}
-          </div>
+          </motion.div>
         </div>
       )}
 
@@ -223,9 +240,15 @@ export function HudShell({
       {/* Persistent Bottom-Center Section Dock */}
       <nav
         aria-label="Portfolio sections"
-        className="pointer-events-none fixed inset-x-0 bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 flex justify-center px-3"
+        className={`pointer-events-none fixed inset-x-0 bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 flex justify-center px-3 transition-all duration-500 ${
+          hideChrome ? 'translate-y-4 opacity-0' : 'translate-y-0 opacity-100'
+        }`}
       >
-        <div className="crt-hud pointer-events-auto flex max-w-full items-center gap-0.5 overflow-x-auto rounded-2xl p-[5px] shadow-hud sm:rounded-hud">
+        <div
+          className={`crt-hud flex max-w-full items-center gap-0.5 overflow-x-auto rounded-2xl p-[5px] shadow-hud sm:rounded-hud ${
+            hideChrome ? 'pointer-events-none' : 'pointer-events-auto'
+          }`}
+        >
           {NAV_SECTIONS.map((section) => {
             const isActive = section.id === activeSection;
             return (

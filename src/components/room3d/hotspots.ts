@@ -5,6 +5,11 @@ export interface CameraPose {
   target: [number, number, number];
 }
 
+export const INTRO_ROBOT_CAMERA: CameraPose = {
+  position: [0.195, 2.91, -0.05],
+  target: [0.195, 2.91, -1.156],
+};
+
 export interface RoomHotspot {
   section: SectionId;
   index: string;
@@ -45,8 +50,8 @@ export const ROOM_HOTSPOTS: RoomHotspot[] = [
     label: 'Projects · Monitor',
     markerPos: [0.195, 3.55, 0.6],
     camera: {
-      position: [0.195, 3.45, 3.85],
-      target: [0.195, 2.15, 0.2],
+      position: [0.195, 2.45, -0.92],
+      target: [0.195, 2.42, 0.6],
     },
   },
   {
